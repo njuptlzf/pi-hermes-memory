@@ -1,7 +1,11 @@
 # Tenant pool design — shared tenant core + per-session handle views
 
 > Fork-owned file. Design record per UPSTREAM-MAPPING.md §3.2 — an executable
-> contract, not a sketch. Status: **design-only (v1)**.
+> contract, not a sketch. Status: **implemented 2026-11-29** (pool slice;
+> `src/scoped/tenant-core.ts` + entry/session-search/gate changes, suite
+> `tests/scoped/tenant-pool.test.ts` 13 cases, §5 T1–T7 covered — the drain-
+> abort case lands as "in-flight reindex aborts when erase lands mid-pass",
+> consolidated-substrate covered by the gate onIdle primitives).
 > Companions: `SESSION-SEARCH-DESIGN.md` (cursor/pass), `MEMORY-COMPACT-DESIGN.md`
 > and `SESSION-REINDEX-DESIGN.md` (gates the pool must serialize),
 > host side: agent-chat `docs/design/记忆维护动作端口设计稿.md` §2.5 (entry slice,
@@ -27,6 +31,12 @@
   returns a live view over the same tenant core; both sessions read/write one
   mirror through **one set of gates**, which is exactly the invariant every
   existing gate was designed to hold.
+- **Sub-agent / forked-session memory (pi capability previously blocked)**:
+  pi supports one process spawning child/forked sessions, and every session
+  mounts its own extensions — but each child's `provider.open()` on the parent's
+  tenant died on the same one-handle lock. Pooling makes an agent fan-out
+  (sub-sessions inheriting a tenant's memory) work through the same shared
+  core, with one cursor writer and one gate pair across the whole family.
 - **Scenario proof (Q4)**: admin maintenance entry (设计稿 §2.5 option "复用活跃
   句柄") becomes trivial — a transient handle no longer contends with the user's
   live session; the pool, not `claimedRoots` rejection, arbitrates.

@@ -17,18 +17,36 @@ export interface BackgroundGate {
   tryStart(): boolean;
   /** Release the slot. Call exactly once after a successful tryStart(). */
   finish(): void;
+  /**
+   * Resolves once the slot is free and stays unclaimed at that moment
+   * (TENANT-POOL-DESIGN.md §2.3: the exclusive erase drains an in-flight
+   * review/flush/correction before closing the tenant). Never rejects.
+   */
+  onIdle(): Promise<void>;
 }
 
 export function createBackgroundGate(): BackgroundGate {
   let taken = false;
+  let idle: Promise<void> = Promise.resolve();
+  let wake: (() => void) | null = null;
   return {
     tryStart() {
       if (taken) return false;
       taken = true;
+      idle = new Promise<void>((resolve) => { wake = resolve; });
       return true;
     },
     finish() {
       taken = false;
+      wake?.();
+      wake = null;
+    },
+    async onIdle() {
+      // Loop: an await can land in the gap where the holder finished and the
+      // next turn_end already re-claimed; drain must wait for a stable idle.
+      while (taken) {
+        await idle;
+      }
     },
   };
 }

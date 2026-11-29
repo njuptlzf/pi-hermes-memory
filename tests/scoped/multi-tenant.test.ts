@@ -95,13 +95,22 @@ describe("scoped hermes entry — multi-tenant isolation", () => {
     assert.throws(() => createScopedHermesMemory({ storageRoot: "relative/path" }), new RegExp(SCOPED_ROOT_ERROR));
   });
 
-  it("refuses a second live handle on the same tenant root", () => {
+  it("opens a second live handle on the same root (tenant pool, TENANT-POOL-DESIGN.md)", async () => {
+    // Inverted 2026-11-29 (§5 T1): the pre-pool refusal (SCOPED_ROOT_IN_USE)
+    // is exactly what broke the host's per-run open model. Pooling makes the
+    // second handle a view over the same core; the full pool matrix lives in
+    // tests/scoped/tenant-pool.test.ts.
     const root = tempRoot("dup");
-    mount(root);
+    const first = mount(root);
+    const second = createScopedHermesMemory({ storageRoot: root })(fakePi().pi);
+    handles.push(second);
+    await second.ready;
 
-    assert.throws(
-      () => createScopedHermesMemory({ storageRoot: root })(fakePi().pi),
-      /SCOPED_ROOT_IN_USE/,
+    assert.strictEqual(first.handle.layout.memoryDir, second.layout.memoryDir);
+    await second.store.add("memory", "written by the second view");
+    assert.match(
+      fs.readFileSync(path.join(first.handle.layout.memoryDir, MEMORY_FILE), "utf-8"),
+      /written by the second view/,
     );
   });
 

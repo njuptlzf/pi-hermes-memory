@@ -38,6 +38,12 @@ export interface ScopedBackfillGate {
   run<T>(pass: () => Promise<T>, opts?: { priority?: boolean }): Promise<T | null>;
   /** Passes currently queued or running. Observability / test seam. */
   pending(): number;
+  /**
+   * Resolves when no pass is queued or running (TENANT-POOL-DESIGN.md §2.3:
+   * the exclusive erase drains in-flight passes before closing the tenant).
+   * Never rejects — a failed pass still frees the slot.
+   */
+  onIdle(): Promise<void>;
 }
 
 const swallow = (): void => {};
@@ -46,6 +52,9 @@ export function createScopedBackfillGate(): ScopedBackfillGate {
   // `tail` carries only settled void so a rejected pass never wedges the queue.
   let tail: Promise<void> = Promise.resolve();
   let queued = 0;
+  // Settled `tail` is exactly "no pass queued or running"; snapshot per call
+  // so an idle gate resolves now and a busy one resolves at the current tail.
+  const onIdle = (): Promise<void> => tail.then(swallow, swallow);
 
   return {
     run<T>(pass: () => Promise<T>, opts: { priority?: boolean } = {}): Promise<T | null> {
@@ -65,5 +74,6 @@ export function createScopedBackfillGate(): ScopedBackfillGate {
     pending() {
       return queued;
     },
+    onIdle,
   };
 }

@@ -271,11 +271,41 @@ function readBackfillCursor(db: ReturnType<DatabaseManager["getDb"]>): BackfillC
   return {};
 }
 
-function writeBackfillCursor(db: ReturnType<DatabaseManager["getDb"]>, cursor: BackfillCursor): void {
-  db.prepare(`
-    INSERT INTO extension_metadata (key, value) VALUES (?, ?)
-    ON CONFLICT(key) DO UPDATE SET value = excluded.value
-  `).run(BACKFILL_CURSOR_KEY, JSON.stringify(cursor));
+/**
+ * Whole-blob writeback replaced by a transactional read-diff-write merge
+ * (TENANT-POOL-DESIGN.md §2.2; the "+" of the A+ direction). The E3 repro
+ * (scripts/experiments/repro-dual-handle.ts) showed the old form deterministically
+ * clobbering another pass's entries when two handles shared a file: read at
+ * pass start, write at pass end, minutes apart. Merging inside one transaction
+ * closes the window in-process entirely, and across processes shrinks it to
+ * "whatever the other writer did during this pass's own interval" — foreign
+ * progress survives, this pass's own adds and reconcile-deletes apply last.
+ *
+ * `before` = the blob this pass started from; deletions only fire for ids that
+ * existed then and still exist in `latest` (a foreign add of an id we also
+ * deleted keeps OUR delete — the row is gone, the cursor must agree).
+ * `DatabaseLike.transaction` is optional (the mock in tests omits it); the
+ * fallback keeps single-writer semantics identical to the old writeback.
+ */
+function writeBackfillCursorMerged(
+  db: ReturnType<DatabaseManager["getDb"]>,
+  before: BackfillCursor,
+  after: BackfillCursor,
+): void {
+  const apply = (): void => {
+    const latest = readBackfillCursor(db);
+    const merged: BackfillCursor = { ...latest };
+    for (const id of Object.keys(after)) merged[id] = after[id]!;
+    for (const id of Object.keys(before)) {
+      if (after[id] === undefined && latest[id] !== undefined) delete merged[id];
+    }
+    db.prepare(`
+      INSERT INTO extension_metadata (key, value) VALUES (?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `).run(BACKFILL_CURSOR_KEY, JSON.stringify(merged));
+  };
+  if (typeof db.transaction === "function") db.transaction(apply)();
+  else apply();
 }
 
 function validHistoryHeader(entry: unknown): entry is { id: string; timestamp: string; cwd: string } {
@@ -370,6 +400,8 @@ export async function backfillScopedHistoryOnce(
   }
   const db = dbManager.getDb();
   const cursor = readBackfillCursor(db);
+  // §2.2: the pass-start snapshot is the merge base, not just the skip map.
+  const cursorBefore: BackfillCursor = { ...cursor };
   const sessions = await history.list(); // failure propagates to start's catch
   const listed = new Set(sessions.map((s) => s.sessionId));
   let budget = 0;
@@ -439,7 +471,7 @@ export async function backfillScopedHistoryOnce(
     });
     for (const id of deleted) delete cursor[id];
   }
-  writeBackfillCursor(dbManager.getDb(), cursor);
+  writeBackfillCursorMerged(dbManager.getDb(), cursorBefore, cursor);
   return stats;
 }
 
