@@ -998,6 +998,26 @@
       "risk": "new",
       "anchors": [],
       "baseBlob": null
+    },
+    {
+      "path": "docs/fork/TENANT-POOL-DESIGN.md",
+      "status": "applied",
+      "surface": "fork documentation",
+      "change": "Design record for the tenant-pool slice: shared TenantCore (dbManager/ready/store/both gates/cursor) + per-session view handles (mounted/currentSessionId/pi.on registrations), claimedRoots Set to refcounted tenantCores map, cursor whole-blob writeback to transactional merge, erase drain with SCOPED_TENANT_ERASING; zero upstream-file changes; origin repro scripts/experiments/repro-dual-handle.ts",
+      "reason": "Fork-owned file; never conflicts on merge. Written before implementation per UPSTREAM-MAPPING.md section 3.2.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "scripts/experiments/repro-dual-handle.ts",
+      "status": "applied",
+      "surface": "fork tooling (evidence script, not shipped in files[])",
+      "change": "Read-only repro of the dual-handle gate-bypass chain claimed in impact-profile §8.2: E1 second in-process open rejected (SCOPED_ROOT_IN_USE), E2 claim atomic under 160-way sync race, E3 pass-shaped two-connection interleaving reproduces the deterministic cursor lost-update (200/200 blob clobber with rows intact). Referenced by docs/fork/TENANT-POOL-DESIGN.md origin block.",
+      "reason": "Fork-owned file; never conflicts on merge. Kept as durable evidence for the pool design record.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
     }
   ]
 }

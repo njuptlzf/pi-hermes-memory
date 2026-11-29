@@ -164,6 +164,7 @@ it is deliberate rather than lost work — see `docs/fork/WIRING-RATIONALE.md`.
 | 20 | Startup migration / repair | extension-root migration, legacy project-dir migration, skill migration, Markdown→SQLite sync | no migration commands; only per-open mirror reconciliation | tenant roots are host-computed; upstream legacy paths may not exist |
 | 21 | Provider option passthrough | `injectPrompt`, `autoRetrieve`, `retrievalBudget`, `profilePromptChars`, review turn/message budgets | supported by `openScopedHermesMemory()` but absent from `ProviderContext`/`provider.open()` | host-neutral way to expose tuning without leaking upstream config |
 | 22 | Review/flush config surface | `reviewEnabled`, `nudgeInterval`, `reviewRecentMessages`, UI notifications | scoped review/flush use fixed defaults behind `complete` | same as row 6, plus whether hosts need to tune it |
+| 23 | Tenant pool: shared core + view handles (no upstream counterpart — fork lifecycle fix) | none (all touched files are fork-owned) | `claimedRoots` one-handle-per-root rejects the host's per-run open; dual connections lose cursor blobs (repro `scripts/experiments/repro-dual-handle.ts`) | **Design: `docs/fork/TENANT-POOL-DESIGN.md`** (v1, design-only) |
 
 Not in this backlog because already wired through the shared engine or scoped
 adapter: persistent memory/failure writes, `memory_search` with a per-scope
@@ -206,6 +207,7 @@ but it is not scheduled; "延后" means an external prerequisite is missing;
 | 20 | 不做 | Tenant roots are host-computed, so upstream legacy migration sources do not exist; mirror reconciliation is the repair path. |
 | 21 | **DONE 2026-11-23** | `ScopedMemoryTuning` on `ScopedHermesOptions` + `ProviderContext.tuning`; config-mapped fields fold into `MemoryConfig`, additive knobs (`nudgeMode`, `minUserTurnsBeforeReview`) are passed explicitly at the mount (design §4.2.1) |
 | 22 | **DONE 2026-11-23** | `reviewEnabled`, `nudgeInterval`, `nudgeToolCalls`, `reviewRecentMessages` are now read by scoped code (were dead). Default `reviewRecentMessages` aligned to upstream `0` = all messages; see design risk R2 |
+| 23 | 采纳（设计稿 v1，未实施） | 池化方向 A+ 已由用户拍板（2026-11-29）。破闸链逐环实证：E1/E2 进程内 claim 原子有效、E3 双连接 cursor 整包回写确定性丢写（repro 3/3 PASS）。零上游接触面；宿主六调用方零改动。实施按设计稿 §6 ship order |
 | 8 | **DONE 2026-11-23** | `docs/fork/P5-STANDING-DESIGN.md`. Both measured findings fixed: **D1** (section injected twice on the agent-chat path) in PR #21 via `src/scoped/prompt-blocks.ts`; **D2** (`layout.standingFile` was a bare name) in PR #22 — now absolute at the **user level** beside `USER.md` (`profileDir`, scope fallback), lazy-loaded, rendered last, **no write surface mounted** (row #9 stays 不做). 8 wiring tests in `tests/scoped/standing.test.ts` |
 
 Summary: **5 采纳**（#5, #6, #8, #21, #22）, **7 延后**（#1, #2, #3, #4, #11, #12, #18）,
