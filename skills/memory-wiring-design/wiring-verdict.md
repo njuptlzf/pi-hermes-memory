@@ -78,3 +78,41 @@ Two historic false-verdict patterns:
 - Host: add optional fields/methods at the port boundary; keep implementation
   facts (thresholds, file paths, provider names) out of protocol and core. The
   product/fixture owns product facts.
+
+## Post-merge impact review (after every upstream sync)
+
+The merge drill (`UPSTREAM-MAPPING.md` §4) lands the code; it does not answer the
+wiring questions. After every merge of an upstream release, run this review on the
+merge branch before the release bump — and record it as a dated sync row in
+`docs/fork/TASKS.md`. The sync is done when the row exists, not when CI is green.
+
+1. **Wired capabilities — affected?** Diff the upstream range for engine files
+   (`git diff --name-status <old-base>..<new-base> -- src/ tests/`), then trace
+   each changed symbol INTO the fork's wired call chains with the inbound graph
+   (not grep intuition). State per capability: unaffected / improved / broken,
+   with `file:line` evidence plus the full-suite result.
+2. **What improved?** An upstream fix is free quality for every wired capability
+   riding the same engine path. Name the user-visible before/after (which input
+   shape failed before, what works now) — it belongs in the release CHANGELOG and
+   the host's dependency-bump note.
+3. **Newly wireable? Any new candidates?** Two checks: (a) re-run the stale-verdict
+   pass above against the new code — a `延后` whose blocker named an upstream defect
+   just fixed flips to `wire`; (b) diff the capability surface between bases
+   (handler/tool/config/export files, not store internals) — new upstream files
+   become TASKS candidate rows. "No new surface" is also a finding: write it.
+4. **Update `docs/fork/TASKS.md`**: flip stale verdicts with dated evidence, add
+   surfaced candidates, record the sync row (new base, affected surface, verdicts).
+   The version line then follows AGENTS.md §Releasing — `<upstream-base>-scoped.1`,
+   counter reset.
+
+Worked example (0.12.0 sync, 2026-11-29, PR #61): the range touched one engine
+file (`src/store/fts-query.ts` — #307 quotes hyphenated barewords) plus tests.
+Step 1: both wired search faces ride `normalizeFts5Query` — `memory_search` via
+`store/sqlite-memory-store.ts:853`, scoped `session_search`/backfill via
+`store/session-search.ts:160` — improved, not broken; 79/79 test files green.
+Step 2: before, `alpha OR policy-only` died `no such column: only`, the message
+unrecognized by `isFts5QueryError` so the #122 retry never ran and the raw SQLite
+error surfaced; after, the bareword is quoted and the search returns. Step 3: the
+range added zero capability surface (no handler/tool/config/export files) — no
+candidate rows, no stale verdict flips. Step 4: TASKS sync row; release
+`0.12.0-scoped.1` with N reset per the version rule.
