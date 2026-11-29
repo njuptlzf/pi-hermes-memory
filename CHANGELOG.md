@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0-scoped.2] - 2026-11-29
+
+Fork release carrying the tenant pool (design `docs/fork/TENANT-POOL-DESIGN.md`, implementation PR #64, calibration #65). Published as `@njuptlzf/pi-hermes-memory`.
+
+### Added
+- **Tenant pool: concurrent sessions per root (PR #64)**: one shared `TenantCore` per scope root (stores, FTS5 mirror, both gates, refcount) with per-session view handles (`src/scoped/tenant-core.ts`, new; `entry.ts` `openWithRoots` becomes view construction). The host's real model — agent-chat opens a provider handle per chat run — previously made the second concurrent session on the same `(user, subject)` die with `SCOPED_ROOT_IN_USE`; now it returns a live view over the same tenant, and both sessions read/write one mirror through one gate pair. This also unblocks pi's sub-agent/forked-session patterns inheriting a tenant's memory. Admin/transient handles contend no more: they are views, not rivals.
+- **Merged cursor writeback (design §2.2)**: the session-backfill cursor moved from whole-blob overwrite to a transactional read-diff-write (`writeBackfillCursorMerged`), closing the repro'd cross-process lost-update (`scripts/experiments/repro-dual-handle.ts` E3: a pass-shaped second connection deterministically clobbered the first pass's 200 entries). Foreign mid-pass entries survive; a view's own adds and reconcile-deletes apply last. Gates gained `onIdle()` for the erase drain.
+- **Erase is now an exclusive tenant drain (design §2.3)**: `handle.erase()` marks the core `erasing`, fails closed every live view's mirror writes, drains in-flight passes (bounded 30 s), then closes + removes. New opens during a drain reject with the stable `SCOPED_TENANT_ERASING`. The last view's `dispose()` performs the same close the pre-pool single handle did (Windows rm-after-dispose contract preserved, `tenant-pool.test.ts` T3/T6).
+- New surfaces visible to hosts/tests: `tenantCoreStats()` seam; the overflow consolidator binds first-view-wins per tenant, with a `consolidator-not-rebound` telemetry note on any view whose completion skipped the binding. Tests: `tests/scoped/tenant-pool.test.ts` (13 cases incl. cross-view `memory_search` on the shared mirror, in-flight-reindex abort under erase, mid-pass foreign-cursor survival).
+
+### Changed
+- **`SCOPED_ROOT_IN_USE` removed** (design §4 R6): the one-handle-per-root rejection no longer exists; consumers that caught it (none in agent-chat today) see a working second session instead of a failure. `docs/fork/TASKS.md` #23 → 已实现. No upstream files touched; port contract (`open` → session, `dispose`) unchanged, so agent-chat requires no host-side edit to gain this.
+
 ## [0.12.0-scoped.1] - 2026-11-29
 
 Fork release on the new upstream base. Published as `@njuptlzf/pi-hermes-memory` under `next`. Per the version-line rule (AGENTS.md §Releasing / PUBLISHING.md), merging upstream `0.12.0` resets the counter: this is `0.12.0-scoped.1`, not `0.11.0-scoped.11`.
