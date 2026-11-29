@@ -6,7 +6,8 @@ Companion to `docs/fork/UPSTREAM-MAPPING.md` (what the fork is allowed to change
 `docs/fork/WIRING-RATIONALE.md` (why capabilities are wired incrementally).
 
 Status verified **2026-11-23** on `main` at `8937aae` (fork line graduated from `spike/f0-scoped-entry`).
-Current fork tag: `v0.11.0-scoped.7`. P0–P2 are complete (P2 merged in PR #3, `f4407f7`);
+Current fork tag: `v0.12.0-scoped.1` (upstream base **0.12.0**, merged PR #61; version
+line reset per AGENTS.md §Releasing — first build of the new engine). P0–P2 are complete (P2 merged in PR #3, `f4407f7`);
 all 5 adopted candidate rows are also complete.
 The 22 candidate rows were assessed in order on 2026-11-22; the 5 adopted rows
 (#5, #6, #8, #21, #22) were implemented 2026-11-22/23. P3 is now explicitly
@@ -144,8 +145,8 @@ it is deliberate rather than lost work — see `docs/fork/WIRING-RATIONALE.md`.
 | --- | --- | --- | --- | --- |
 | 1 | Procedural skills (`skill_manage`) | `SkillStore`, `registerSkillTool`, CRUD, structured `SKILL.md` rendering | not mounted; `hasSkills:false`; `skillsEnabled` has no effect | per-tenant skill roots; whether procedures belong in a scope |
 | 2 | Skill discovery / migration | `resources_discover`, legacy skill migration, `ensureDiscoveredRoots` | no discovery handler; no skill roots under the tenant layout | host already owns discovery; avoid duplicates with Pi's own skills |
-| 3 | `session_search` tool | legacy SQLite FTS5 variant and `anchors` variant | not mounted; `hasSessionSearch:false` | host owns conversation history; per-scope session source would have to be defined |
-| 4 | Session index pipeline | backfill, live index, shutdown indexing, prune/retention, ephemeral cleanup, recovery maintenance, `session_files` metadata | none; tenant SQLite only holds the memory/FTS5 mirror | which root holds session data without leaking across tenants |
+| 3 | `session_search` tool | legacy SQLite FTS5 variant and `anchors` variant | current-session + host-port backfill DONE (scoped.6 + SESSION-BACKFILL); `hasSessionSearch:true` when history port/mount present | post-sync review 2026-11-29 (v0.12.0/#307): hyphenated-bareword raw queries (`alpha OR policy-only`) no longer die `no such column` — shared `normalizeFts5Query` benefits `session_search` AND `memory_search`; regression test worth adding at next maintenance slice |
+| 4 | Session index pipeline | backfill, live index, shutdown indexing, prune/retention, ephemeral cleanup, recovery maintenance, `session_files` metadata | backfill+live index+prune/retention wired (scoped.6–.9, SESSION-BACKFILL/P6); ephemeral cleanup + recovery maintenance + `session_files` not | which pieces the host already owns (shutdown, cleanup); re-check remaining after each sync |
 | 5 | Correction detection | `setupCorrectionDetector` two-pass pattern filter, immediate save | not wired; corrections only reach memory via periodic review | can reuse `runMemoryOps` + injected `complete`; needs trigger and routing |
 | 6 | Tool-call-aware review nudge | tool-call threshold, `reviewEnabled`/`nudgeInterval`/`nudgeToolCalls`, UI notification | scoped review counts only user turns (default 6), no config knobs, no notify | host event shape; whether UI notification belongs to the provider |
 | 7 | Project memory layer | cwd binding, `projects-memory/<project>`, `target:"project"` | deliberately absent: tenant root is the scope, `projectStoreRef()` is null | project dimension would reintroduce a shared axis the host removed |

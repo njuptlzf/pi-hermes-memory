@@ -1,6 +1,6 @@
 ---
 name: memory-wiring-design
-description: Guides wiring an upstream memory engine's capabilities into a multi-tenant fork — deciding technical feasibility, semantic worth, and source-repo/merge safety, writing design records, and configuring the wired capability. Use when asked whether an upstream/backlog capability should be wired into the fork, to write or review a fork wiring design record (docs/fork/*-DESIGN.md), to explain what is missing before wiring and gained after with scenarios, or to decide how to enable a wired capability via fork config. For wiring a third-party plugin INTO the agent-chat platform, use agentchat-plugin-wiring instead.
+description: Guides wiring an upstream memory engine's capabilities into a multi-tenant fork — deciding technical feasibility, semantic worth, and source-repo/merge safety, writing design records, configuring the wired capability, and running the post-merge impact review (wired capabilities affected, gains, newly-wireable candidates, backlog updates) after an upstream sync. Use when asked whether an upstream/backlog capability should be wired into the fork, to write or review a fork wiring design record (docs/fork/*-DESIGN.md), to explain what is missing before wiring and gained after with scenarios, to decide how to enable a wired capability via fork config, or right after merging an upstream release into the fork. For wiring a third-party plugin INTO the agent-chat platform, use agentchat-plugin-wiring instead.
 ---
 
 # Memory wiring design (fork side — toward the source repo)
@@ -22,6 +22,10 @@ verdict — it produces `docs/fork/<TOPIC>-DESIGN.md` using
 - Explaining what a capability adds, with concrete before/after scenarios.
 - Deciding how to enable a wired capability in the fork (config knobs).
 - Re-checking a backlog verdict after its prerequisites landed.
+- **After every upstream merge/sync** — run the post-merge impact review
+  ([wiring-verdict.md](wiring-verdict.md) §Post-merge impact review): wired
+  capabilities affected? what improved? newly wireable / new candidates? update
+  `docs/fork/TASKS.md` and only then bump the version (`<new-base>-scoped.1`).
 
 ## Four questions — answer all with code evidence
 
