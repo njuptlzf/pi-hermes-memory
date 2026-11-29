@@ -114,10 +114,18 @@ rationale and the review finding that produced this rule.
 
 Fork releases are **manual**, not via the upstream GitHub Actions release workflow:
 
-1. Bump `package.json` and `PROVIDER_VERSION` in `src/scoped/provider.ts` together.
-2. Update `CHANGELOG.md`.
-3. Commit, tag, then run `node scripts/publish-scoped.mjs`.
-4. Verify the `next` dist-tag on the official npm registry, not the local mirror.
+1. Version rule: the fork line is `<upstream-base>-scoped.N`, where `<upstream-base>`
+   is the upstream version most recently merged into the fork. **When an upstream
+   release is merged, `N` resets to 1** — e.g. after merging upstream `0.12.0` the
+   next fork release is `0.12.0-scoped.1`, never `0.11.0-scoped.11`. Do not edit
+   `package.json` by hand across that boundary; the merge drill
+   (`UPSTREAM-MAPPING.md` §4) re-pins the divergences baseline, then the bump
+   follows the new base.
+2. Bump `package.json`, `package-lock.json` (both version fields) and
+   `PROVIDER_VERSION` in `src/scoped/provider.ts` together.
+3. Update `CHANGELOG.md`.
+4. Commit, tag `v<upstream-base>-scoped.N`, then run `node scripts/publish-scoped.mjs`.
+5. Verify the `next` dist-tag on the official npm registry, not the local mirror.
 
 See `docs/PUBLISHING.md` and `docs/fork/TASKS.md` for details and recovery paths.
 

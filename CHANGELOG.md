@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0-scoped.1] - 2026-11-29
+
+Fork release on the new upstream base. Published as `@njuptlzf/pi-hermes-memory` under `next`. Per the version-line rule (AGENTS.md §Releasing / PUBLISHING.md), merging upstream `0.12.0` resets the counter: this is `0.12.0-scoped.1`, not `0.11.0-scoped.11`.
+
 ### Changed
-- **Upstream v0.12.0 merged** (#307): the FTS5 hyphenated-bareword quoting fix lands in the engine files; fork-scoped behavior unchanged. First upstream sync since the v0.11.0 baseline; version metadata stays on the fork line (0.11.0-scoped.10), provider release of this sync is a separate step.
+- **Upstream v0.12.0 merged** (merge drill, PR #61): the engine absorbs #307 — hyphenated barewords (`policy-only`, `develop-tdd`, `PA-14`) in raw-operator FTS5 queries are now quoted before reaching SQLite, so `alpha OR policy-only` no longer dies with `no such column: only`; `session_search` shares the normalizer, which is the same path the scoped retrieval and the tenant mirror search ride. Fork-scoped behavior is otherwise unchanged: zero new fork edits on top of the merge, divergences baseline re-pinned to `v0.12.0` (`baselineCommit 1588d9e`).
+
+### Fixed
+- (upstream #307, now in this build) — see the `[0.12.0]` section below for the full engine-side write-up.
 
 ## [0.12.0] - 2026-11-29
 
