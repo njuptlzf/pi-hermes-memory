@@ -94,24 +94,28 @@
 ### 2.1 Split
 
 ```
-// src/scoped/tenant-core.ts (new, fork-owned)
+// src/scoped/tenant-core.ts (new, fork-owned) — as-built shape after PR #64
 interface TenantCore {
   readonly roots: ScopedRoots; readonly layout: ScopedLayout;
   readonly config: MemoryConfig;           // snapshot of the FIRST open (R2)
+  scopeStore; profileStore; store; standingStore;   // stores are core-level
   dbManager: DatabaseManager; ready: Promise<void>;
-  store: MemoryStore; profileStore: MemoryStore | null;
   backgroundGate: BackgroundGate; backfillGate: ScopedBackfillGate;
-  telemetry: ScopedTelemetry;              // shared window (R4)
-  refcount: number; erasing: boolean;      // §2.3
-  cursorMerge?: never;                     // §2.2 lives in session-search
+  // telemetry is per-VIEW, not core: the provider hands each open its own
+  // trace-bearing window, and the review/flush closures a view mounts capture
+  // that view's telemetry. (Implementation correction to this record's first
+  // draft, which put `telemetry` on the core as a "shared window".)
+  dbClosed: boolean;                        // core-level: getDb() throws after close
+  state: "live" | "erasing" | "closed";     // §2.3 drain marker (was `erasing: boolean`)
+  refcount: number;
+  consolidatorViews: number;                // first-wins overflow binding (R3)
+  backfillArmed: boolean;                   // kickoff runs once per tenant (R1)
 }
-const tenantCores = new Map<string, TenantCore>(); // key: canonical memoryDir (normalized, entry.ts:259 path)
+const tenantCores = new Map<string, TenantCore>(); // key: scopedLayout(roots).memoryDir
 
 // openWithRoots(options, roots) becomes:
-//   if (core.erasing) throw SCOPED_TENANT_ERASING          // stable code
-//   core = tenantCores.get(key) ?? createCore(options)     // first-opener builds
-//   else bumpRef(core)                                     // no disk reload — ready already gates it
-//   return makeViewHandle(core, options)                   // mounted=false, own currentSessionId
+//   core = acquireTenantCore(options, roots)  // create|bump; throws SCOPED_TENANT_ERASING when state!=="live"
+//   return view handle                         // mounted=false, own currentSessionId, per-view telemetry/complete
 ```
 
 The **view handle** keeps today's `ScopedHermesHandle` interface verbatim
@@ -135,18 +139,19 @@ review/flush/correction (already per-view closures, fact 4).
 ### 2.2 Cursor whole-blob → transactional merge (the "+", ~20 lines)
 
 ```
-// session-search.ts writeBackfillCursor(db, cursor) →
-// writeBackfillCursorMerged(db, before: BackfillCursor, after: BackfillCursor):
+// session-search.ts writeBackfillCursor → writeBackfillCursorMerged
 //   db.transaction(() => {
 //     latest = read();
-//     merged = { ...(latest ?? {}) };
-//     for (id of keys(after) ∪ keys(before)) {
-//       if (after[id] !== undefined) merged[id] = after[id];      // this pass indexed/kept
-//       else if (before[id] !== undefined && !(id in (latest??{}))) delete merged[id]; // reconcile-deleted by us
-//       else if (latest?.[id] !== undefined) merged[id] = latest[id];                  // someone else's progress survives
-//     }
-//     write(merged);
+//     merged = { ...latest };
+//     for (id of keys(after))  merged[id] = after[id];            // this pass indexed/kept, applied last
+//     for (id of keys(before)) {
+//       if (after[id] === undefined && latest[id] !== undefined)
+//         delete merged[id];                                      // OUR reconcile-delete, only if still present
+//     }                                                           // (a foreign add of an id we deleted keeps OUR delete)
+//     write(merged);                                              // foreign ids never in `before` are untouched
 //   });
+//   // as-built (§290): matches the above; the first draft's delete branch read
+//   // `!(id in latest)`, which is a no-op — corrected at implementation.
 ```
 
 Read-diff-write inside one `transaction` (better-sqlite3 is synchronous; the
@@ -163,11 +168,13 @@ Call sites: both pass flavors (kickoff `:442` shape; manual full mode
   (`:651/:668` shape), `tenantCores.delete(key)`. Windows rm-after-dispose
   contract preserved (E1 evidence: `claimedRoots`/lock release test exists at
   multi-tenant.test.ts:107-121 — its semantics carry to the last-view close).
-- `view.erase()`: **tenant-exclusive drain.** set `core.erasing = true`
-  (new opens → `SCOPED_TENANT_ERASING`; every view's `getDb()` paths short-
-  circuit via existing `isDisposed`-style flag — reuse `dbClosed` per-view +
-  core-level `erasing` check), `await` both gates idle (gate interfaces gain
-  `onIdle(): Promise<void>` — fork-owned files), then full close + rm as today.
+- `view.erase()`: **tenant-exclusive drain** (`eraseTenantCore`).
+  `core.state = "erasing"` (new opens → `SCOPED_TENANT_ERASING`; the core's
+  `dbClosed` flag makes every live view's `getDb()` paths fail closed — one
+  flag on the shared core, not per-view, because teardown is a tenant event),
+  `await` both gates idle (`onIdle(): Promise<void>` on both gate interfaces),
+  bounded by `ERASE_DRAIN_TIMEOUT_MS = 30_000` (R5), then full close + rm +
+  pool-exit. Views' `dispose()` after an erase no-op on the non-live core.
   Host keeps its ordering contract (session_shutdown → dispose → erase); this
   makes concurrent-tenant cases honest instead of accidental.
 
@@ -175,14 +182,16 @@ Call sites: both pass flavors (kickoff `:442` shape; manual full mode
 
 | File | Change | Ownership |
 |---|---|---|
-| `src/scoped/tenant-core.ts` | NEW: core type, `tenantCores` map, create/acquire/release, `erasing` flag | fork |
-| `src/scoped/entry.ts` | `openWithRoots` acquires-or-creates; view-handle factory carries `mounted`/`currentSessionId`/gate refs; `claimedRoots` → `tenantCores` (delete Set); `dispose`/`erase` per §2.3 | fork |
-| `src/scoped/backfill-gate.ts` | `onIdle()` (+2 lines) | fork |
-| `src/scoped/background-gate.ts` | `onIdle()` | fork |
-| `src/scoped/session-search.ts` | merged cursor writeback §2.2; pass body records `before`/`after` snapshots | fork |
+| `src/scoped/tenant-core.ts` | NEW: `TenantCore`, `tenantCores` map, create/acquire/release, `state`/`refcount`/`consolidatorViews`/`backfillArmed`, `acquireTenantCore` (`:219`), `releaseTenantView` (`:242`, refcount + post-`ready` re-check), `eraseTenantCore` (`:274`, drain + rm + pool-exit), `tenantCoreStats` seam (`:294`) | fork |
+| `src/scoped/entry.ts` | `openWithRoots` (`:246`) = view construction; per-view `currentSessionId` (`:269`) + `mounted` + telemetry/complete; kickoff arms once per tenant via `core.backfillArmed` (`:295-296`); consolidator first-wins `core.consolidatorViews` (`:447-448`) with `consolidator-not-rebound` note on the retrying view (`:455`); `erase` → `eraseTenantCore` (`:525`), `dispose` → `releaseTenantView` (`:534`); `claimedRoots` + `SCOPED_ROOT_IN_USE` removed | fork |
+| `src/scoped/backfill-gate.ts` | `onIdle()` (`:46/:57/:77`) — resolves at the settled-tail snapshot | fork |
+| `src/scoped/background-gate.ts` | `onIdle()` (`:25/:44`) — re-check loop survives a finish→re-claim gap | fork |
+| `src/scoped/session-search.ts` | `writeBackfillCursorMerged` (`:290`); pass body snapshots `cursorBefore` at entry (`:404`) and writes through the merge at pass end (`:474`); `db.transaction` optional-fallback keeps mock paths single-writer-identical | fork |
 | `src/scoped/provider.ts` | **none** (mapping already per-open) | — |
-| `src/scoped/compaction.ts` | reads `gate`/`store` via core — call-shape unchanged, no edit unless `isDisposed` plumbing (per-view flag) requires a param | fork |
-| `tests/scoped/multi-tenant.test.ts` | §5 T1 inversion + T2-T6 | fork |
+| `src/scoped/compaction.ts` | **none landed** — call shape reads gate/store already core-reachable | — |
+| `tests/scoped/tenant-pool.test.ts` | NEW, 13 cases (§5 list; T1 cross-view `memory_search` hit on the shared mirror, erase drain-abort, mid-pass foreign cursor survival) | fork |
+| `tests/scoped/tools.ts` | NEW, shared fakes (history port with indexable entries, fake complete) | fork |
+| `tests/scoped/multi-tenant.test.ts` | §5 T1 inversion (`:98`, pool co-existence + shared-file assertion) | fork |
 | `docs/fork/divergences.json` | rows for the 6 modified + 1 new (no upstream files) | — |
 
 Callers of changed signatures: `openScopedHermesMemory` — provider.ts (unchanged
@@ -197,7 +206,7 @@ tests that double-open a root today (multi-tenant :98) are the only inversion**)
 |---|---|---|
 | R1 | Two views, two `attachScopedSessionIndex`, one shared `currentSessionId` **slot per view** but backfill reads… whose? | The slot stays per-view (fact 3); backfill/kickoff belongs to the **first-opened view** (the one that armed the kickoff) and reads that view's slot. Manual `reindexSessions()` on view B reads B's live id — reconcile protects B's current session only; A's live session is protected via §2.2 merge (never whole-clobbled). Stated: cross-view protect-exemption is **approximate by design**; merge keeps it safe, gate keeps it serial. |
 | R2 | `config`/policy drift: second open had different `policy`/`tuning` | `config` frozen at first open (matches "one disk layout per tenant" reality); `policy` per-view as §2.1. Host today passes identical values from one product config (agent-chat `session.ts:876-894`), so drift is theoretical — document, don't build a reconciliation. |
-| R3 | `store.setConsolidator` last-mount-wins → overflow consolidation may run on another session's model | **First-registration-wins** with `telemetry` counter on skipped re-registration. Overflow consolidation is a tenant maintenance action, not a per-chat feature; pinning to the first opener matches §2.1 config-frozen logic. |
+| R3 | `store.setConsolidator` last-mount-wins → overflow consolidation may run on another session's model | **First-registration-wins** (`core.consolidatorViews === 0` guard) with a `consolidator-not-rebound` telemetry note recorded on the RETRYING view's own window — a host debugging "why isn't my completion driving overflow" reads that view's metrics (as-built refinement of this record's original counter-sketch). Overflow consolidation is a tenant maintenance action, not a per-chat feature; pinning to the first opener matches §2.1 config-frozen logic. |
 | R4 | Shared `ready`/disk load: second open skips reload — correct only if disk did not change externally | Reuse of `ready` IS the point (one load per tenant). External drift (host rm'd files mid-session) is out of contract; upstream's own snapshot model assumes handle-lifetime stability. Documented. |
 | R5 | erase drain hangs on a wedged gate | `onIdle` bounded by existing gate timeouts (review/flush already bounded); kickoff pass is capped (50/…); reindex bounded per-session with abort (R2 guard). Erase adds `Promise.race` with 30 s then force-close + report in result (best-effort, never silent). |
 | R6 | Default-value change visibility | `SCOPED_ROOT_IN_USE` **removed**; replaced by pool semantics + `SCOPED_TENANT_ERASING`. One existing test asserts the old throw (fact 7) — inverted in the same PR. CHANGELOG must state it: consumers that *caught* it (none today in host) would stop seeing failures. |
@@ -261,3 +270,16 @@ coexistence; the generic internal-error path for `SCOPED_ROOT_IN_USE`
 | host per-run open, no catch, error face | agent-chat session.ts:875-894, server.ts:1915-1923 | ✓ `144bb26` |
 | 6 createProductSession callers | cbm trace_path inbound depth 2 | ✓ |
 | old refusal test to invert | tests/scoped/multi-tenant.test.ts:98-105 | ✓ |
+
+**As-built re-check (2026-11-29, after PR #64 on base `8d6730a`)**: the §1/§8
+anchors above cite the PRE-refactor `entry.ts`/`session-search.ts` lines
+(baseline `6d588b1`) — they are the design-time evidence and stay frozen as the
+investigation record. The refactor moved them; §3 carries the post-pool lines
+(`tenant-core.ts:219/242/274/294`, `entry.ts:246/269/295-296/447-448/455/525/534`,
+`session-search.ts:290/404/474`, gates `backfill-gate.ts:46/:57/:77`,
+`background-gate.ts:25/:44`). Two first-draft shapes were corrected during
+implementation, not merely re-lined: `telemetry` stays per-VIEW (the provider
+opens with a fresh traceId per run, so a core-level "shared window" was wrong),
+and the drain marker is a `state` enum (`live|erasing|closed`) rather than a
+bare `erasing` boolean (closed must also be distinguishable for the
+last-release path).
