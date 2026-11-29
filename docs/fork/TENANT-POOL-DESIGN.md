@@ -1,7 +1,11 @@
 # Tenant pool design — shared tenant core + per-session handle views
 
 > Fork-owned file. Design record per UPSTREAM-MAPPING.md §3.2 — an executable
-> contract, not a sketch. Status: **design-only (v1)**.
+> contract, not a sketch. Status: **implemented 2026-11-29** (pool slice;
+> `src/scoped/tenant-core.ts` + entry/session-search/gate changes, suite
+> `tests/scoped/tenant-pool.test.ts` 13 cases, §5 T1–T7 covered — the drain-
+> abort case lands as "in-flight reindex aborts when erase lands mid-pass",
+> consolidated-substrate covered by the gate onIdle primitives).
 > Companions: `SESSION-SEARCH-DESIGN.md` (cursor/pass), `MEMORY-COMPACT-DESIGN.md`
 > and `SESSION-REINDEX-DESIGN.md` (gates the pool must serialize),
 > host side: agent-chat `docs/design/记忆维护动作端口设计稿.md` §2.5 (entry slice,
