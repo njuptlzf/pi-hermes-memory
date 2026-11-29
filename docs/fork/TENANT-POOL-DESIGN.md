@@ -31,6 +31,12 @@
   returns a live view over the same tenant core; both sessions read/write one
   mirror through **one set of gates**, which is exactly the invariant every
   existing gate was designed to hold.
+- **Sub-agent / forked-session memory (pi capability previously blocked)**:
+  pi supports one process spawning child/forked sessions, and every session
+  mounts its own extensions — but each child's `provider.open()` on the parent's
+  tenant died on the same one-handle lock. Pooling makes an agent fan-out
+  (sub-sessions inheriting a tenant's memory) work through the same shared
+  core, with one cursor writer and one gate pair across the whole family.
 - **Scenario proof (Q4)**: admin maintenance entry (设计稿 §2.5 option "复用活跃
   句柄") becomes trivial — a transient handle no longer contends with the user's
   live session; the pool, not `claimedRoots` rejection, arbitrates.
