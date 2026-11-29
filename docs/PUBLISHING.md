@@ -77,6 +77,15 @@ optional:
 - `npm publish --access public` is required for a scoped package to be publicly
   installable; the workflow already passes it.
 
+**Version line.** `<upstream-base>-scoped.N`, where `<upstream-base>` is the
+upstream version most recently merged into the fork. **Merging a new upstream
+release resets `N` to 1**: after upstream `0.12.0` landed (merge drill #61), the
+next fork release is `0.12.0-scoped.1` — not `0.11.0-scoped.11`. The counter is
+per-base on purpose: `N` counts fork builds *of that engine*, so
+`0.12.0-scoped.1 > 0.11.0-scoped.10` semver-wise and npm resolves the upgrade
+correctly. The merge drill (`UPSTREAM-MAPPING.md` §4) re-pins the divergence
+baseline before any bump on the new line.
+
 `[待核实: 首次发布能否走 OIDC trusted publishing]` — npm's trusted-publishing
 flow assumes the package already exists; for a brand-new name the first publish
 may have to be a manual `npm publish --access public` (or a `stage` dispatch) from
