@@ -1,7 +1,7 @@
 {
   "$comment": "Fork-delta registry for njuptlzf/pi-hermes-memory (fork of chandra447/pi-hermes-memory). Read by scripts/upstream-divergence.mjs (`npm run upstream:check`). status=planned means we intend to diverge but have not yet; status=applied means we already do — the check fails if an `applied` entry stops diverging (upstream absorbed it, or the change was lost). baseBlob pins the upstream file at the baseline ref so the check can warn when upstream moves under us.",
-  "upstreamBaseline": "v0.11.0",
-  "baselineCommit": "ccdae89064e52a72a1cf55043e7a21964108fa31",
+  "upstreamBaseline": "v0.12.0",
+  "baselineCommit": "1588d9e3eee3a9210621ea3935b4e0d2dddfdd8b",
   "entries": [
     {
       "path": "src/paths.ts",
@@ -196,7 +196,7 @@
       "anchors": [
         "\"scripts\""
       ],
-      "baseBlob": "35289a9336d4e407fa1825e0083528f78e538ead"
+      "baseBlob": "54d905cc2e6d243b82bf3bf968c892ca3b55c4f4"
     },
     {
       "path": "docs/fork/UPSTREAM-MAPPING.md",
@@ -411,7 +411,7 @@
       "reason": "the fork publishes under a different package name and version line than upstream",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "076f08fd4ac01a72fcea860477224c549c3f6ed7"
+      "baseBlob": "871c31b63b7f02574f1993ffc453413f26a7eb3a"
     },
     {
       "path": "docs/0.3/TASKS.md",
@@ -481,7 +481,7 @@
       "reason": "npm install in CI rewrites the name if drifted",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "c7c07bc9db80fb4aba97cdce54326dfd766e3136"
+      "baseBlob": "b14d4cef07591357b6eea50de5addcf2c981043d"
     },
     {
       "path": "scripts/check-production-install.mjs",
