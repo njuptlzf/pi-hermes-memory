@@ -33,6 +33,14 @@ Second gate: **no real consumer, no reserved field.** A capability field with no
 consumer is not "future-proofing" — it is an unenforced promise. Wait for a real
 product demand, then re-enter with policy language, not the old mechanism name.
 
+**A real, verified gap does not override the counterfactual gate.** On #16 the
+markdown-repair surface genuinely had no working repair path (the mutation
+observer fires on `save()`, not `loadFromDisk()`, and a non-forced reconcile
+skips hash+row-count drift), but repair is SQLite-FTS-specific — a Redis provider
+has no mirror to repair — and no product consumes it. "The gap is real" answers
+Q1/Q4; it does not turn a mechanism into a policy. 不做 with the corrected reason
+beats 不做 with the old hand-wave.
+
 ## C6 triad (host-side, when capability is asymmetric)
 
 When a product may depend on a capability some providers lack:
@@ -62,13 +70,22 @@ surface can do. A rationale that cites a mechanism must be checked against the
 mechanism's current shape; a rationale whose blockers all landed is not the only
 stale form.
 
-Two historic false-verdict patterns:
+Three historic false-verdict patterns:
 
 - "Host doesn't call it" → invalid blocker; the point of wiring is often to add
   the host call surface (which then belongs to the host repo's contract work).
+  On 2026-11-30 this ruling was applied retroactively and overturned #1/#2/#11
+  (procedural skills) in one sweep — **when the decision RULE changes, every row
+  decided under the old rule is stale; re-sweep the table, not one row**.
 - "Auto-backfill already indexes, so a manual full reindex is redundant" → false
   when the upstream has two distinct paths (bounded incremental vs unbounded
   manual); verify by reading both call chains, not by name similarity.
+- "No pollution can occur, so the cleanup is unneeded" → not a verdict without a
+  seam test. On backlog #4 this exact assertion was made twice with opposite
+  conclusions ("don't wire" then "wire defensively"); a single seam test running
+  the upstream prune on a real tenant mirror settled it. A cleanup predicate
+  that is selective upstream may be **constant** in the tenant carrier — check
+  for the predicate's collapse, not for the pollution's plausibility.
 
 ## Merge-conflict avoidance
 
