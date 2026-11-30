@@ -7,6 +7,7 @@ import { openScopedHermesMemory, type ScopedHermesHandle } from "../../src/scope
 import type { MemoryHistoryPort, MemorySessionSummary } from "../../src/scoped/history-types.js";
 import { DatabaseManager } from "../../src/store/db.js";
 import { searchSessions } from "../../src/store/session-search.js";
+import { pruneEphemeralReviewSessions } from "../../src/store/session-indexer.js";
 
 /**
  * #4 session maintenance (P6-SESSION-MAINTENANCE-DESIGN.md).
@@ -300,5 +301,65 @@ describe("#4 A — retention prune (§7)", () => {
       "pruned session must be gone from the FTS surface, not just the header table");
     assert.deepEqual(searchableIds(handle, "ancient"), [],
       "and its own wording must no longer match anything");
+  });
+});
+
+/**
+ * #4 ephemeral-cleanup seam test — a FACT FINDING, not a wiring test.
+ *
+ * Upstream's `pruneEphemeralReviewSessions` deletes sessions whose only
+ * distinguishing signal is (a) no `session_files` row plus (b) a user message
+ * carrying the `--no-session` review temp-file wrapper. In the scoped mirror
+ * EVERY session satisfies (a) — the backfill indexes host `FileEntry[]`
+ * arrays, never disk JSONL, so `session_files` stays empty by construction.
+ * Whether the marker can reach (b) through `ctx.history.load()` was asserted
+ * either way without evidence. This test constructs the tenant-side path
+ * verbatim: a host-supplied user text block containing the wrapper, indexed
+ * through the real backfill, then asks the upstream prune what it would do.
+ *
+ * The expected result is the DELETION of a legitimate conversation. That is
+ * the fact that decides the wiring verdict: calling this function in the
+ * scoped ready chain would add a data-loss defect, not recover a capability.
+ */
+describe("#4 ephemeral seam — tenant message surface can carry the review marker", () => {
+  it("10 — a host-loaded user message with the wrapper is indexed, then deleted by the upstream prune", async () => {
+    const marker = '<file name="%pi-hermes-prompt-%prompt.md">';
+    const port: RetPort = {
+      sessions: [{ sessionId: "quoted-marker", updatedAt: new Date().toISOString() }],
+      entries: new Map([
+        ["quoted-marker", [
+          { type: "session", id: "quoted-marker", timestamp: new Date().toISOString(), cwd: "/data/u1/alpha" },
+          { type: "message", id: "quoted-marker-m", timestamp: new Date().toISOString(),
+            // The upstream pattern is anchored at content start — the real
+            // child-session message begins with the wrapper. A host user who
+            // pastes such a line at the start of a message has the same shape.
+            message: { role: "user", content: [{ type: "text", text: `${marker}\nPlease explain this wrapper` }] } },
+        ]],
+      ]),
+      loads: [],
+      async list() { return this.sessions; },
+      async load(id) { this.loads.push(id); return this.entries.get(id); },
+    };
+    const root = tempRoot("ephemeral-seam");
+    const handle = openTenant({ storageRoot: root, history: port });
+    await handle.ready;
+    await waitFor(() => sessionIds(handle).length === 1);
+
+    const db = new DatabaseManager(handle.layout.memoryDir);
+    try {
+      // Fact 1: the tenant mirror has no file row — condition (a) is universal.
+      const fileRows = (db.getDb().prepare("SELECT COUNT(*) AS n FROM session_files").get() as { n: number }).n;
+      assert.equal(fileRows, 0, "fixture: scoped never writes session_files");
+      // Fact 2: the host-supplied wrapper survives verbatim into m.content.
+      const matched = (db.getDb().prepare("SELECT COUNT(*) AS n FROM messages WHERE content LIKE ?")
+        .all('<file name="%pi-hermes-prompt-%prompt.md">%') as Array<{ n: number }>)[0]!.n;
+      assert.equal(matched, 1, "host text blocks reach the LIKE predicate unchanged");
+      // Fact 3: the upstream prune therefore deletes this legitimate session.
+      const removed = pruneEphemeralReviewSessions(db);
+      assert.equal(removed, 1, "upstream prune's signal collapses to content-only on a tenant mirror");
+      assert.deepEqual(sessionIds(handle), [], "wiring it into ready would silently delete a real conversation");
+    } finally {
+      db.close();
+    }
   });
 });
