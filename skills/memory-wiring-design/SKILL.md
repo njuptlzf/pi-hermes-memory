@@ -40,6 +40,17 @@ Verdict format: `wire` / `defer (blocker: …)` / `reject (reason: …)`. Only a
 forced constraint or a missing real consumer is a valid blocker — "the host
 does not call it yet" is a to-do, not a blocker.
 
+**The gate is two-stage — "wireable" does not mean "wire".** Passing the
+tenant-root feasibility test removes "the host does not call it" as a blocker;
+it does not authorize the wiring by itself. A candidate then clears three more:
+① provider-swap counterfactual (Q2 — policy, not mechanism); ② a real consumer
+*or* the fork's raison d'être (a capability the fork exists to make wireable is
+a to-do even with no current host call site); ③ **behavioral safety in the
+tenant carrier** (the seam-test gate below). A real gap does not override ①:
+Markdown→SQLite repair (#16) has a genuine defect, but repair is SQLite-FTS-
+specific and survives no provider swap → 不做. "Gap exists" answers Q1/Q4,
+not Q2.
+
 ## Scenario template (fill verbatim)
 
 ```
@@ -67,7 +78,42 @@ Enablement: <config knob / port field / handle method + file:line>
   changed signature (use inbound graph trace); explicit change risks including
   default-value decisions. Plus §0 "what this buys", facts, tests, ship order.
 - **CI gate**: `npm run upstream:check:ci` — every new fork-owned file, **including
-  a design doc**, needs a `divergences.json` row or the PR fails.
+  a design doc**, needs a `divergences.json` row or the PR fails. Check whether
+  the row already exists in `planned` state before adding one — a planned row
+  whose `baseBlob` matches HEAD only needs flipping to `applied` (#1's
+  `skill-store.ts` row did; a duplicate row would be a new drift).
+- **Reverse-scan for unwired capabilities**: a host-computed field with zero
+  consumers is a missed-wiring signal, not just an unread-config defect. `layout.skillsDir`
+  was computed (`roots.ts:131`) and ignored by the whole scoped tree; a config
+  key (`skillsEnabled`) was passed through to a `hasSkills:false` constant. When
+  sweeping a backlog, grep for layout/config fields that are **produced but
+  never read** — that finds gaps a candidate-row diff misses.
+- **Minimize the forced surface before forking a wrapper.** When an upstream
+  module imports an import-time env constant, check whether the offending value
+  is only a `??` default behind injectable options. If so, the minimal edit is
+  to make resolution lazy (`AGENT_ROOT` import → `resolveAgentRoot()` call inside
+  the constructor) and inject every option from the host — the whole upstream
+  tool chain then becomes import-safe and can be **reused** (skills #1: no scoped
+  tool wrapper needed). Fork a wrapper only when the tool file itself owns the
+  import-time constant (#3 session-search's `DEFAULT_SESSIONS_DIR`). A needless
+  wrapper is the same defect class as a needless rewrite.
+
+**Seam-test gate (behavioral safety before wiring a data-mutating capability).**
+Feasibility and worth are necessary but not sufficient when the upstream code
+**writes, deletes, or repairs**. Before wiring, run the upstream function against
+the fork's carrier with realistic host-supplied data and inspect the result:
+- Check every selective predicate for **collapse under carrier migration** — a
+  condition that discriminates upstream (file-row presence, cwd project, temp
+  marker) may be constant in the tenant model. `NOT EXISTS(session_files)` was
+  the discriminator for real-vs-ephemeral sessions upstream; in scoped every
+  row lacks that table row, so `pruneEphemeralReviewSessions` collapses to a
+  content-only `LIKE` and **deletes legitimate conversations** (PR #72).
+- A noop verdict needs a test, not an assertion. "The pollution class cannot
+  occur here" was claimed twice on backlog #4 without evidence and both times
+  wrong: first "covered by cursor", then "wire it defensively". The seam test
+  settled it — wiring was a data-loss defect, not a noop.
+- The verdict cell must cite the test file + case number. "Judged unneeded" with
+  no test is not a verdict, it is a guess that outlives its author.
 - **Status** lives in `docs/fork/TASKS.md`, not here. When asked "what's next",
   answer only from that tracker.
 - **Doc-state drift is a release defect, not housekeeping.** The tracker's
