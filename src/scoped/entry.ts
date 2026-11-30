@@ -50,9 +50,11 @@ import type { MemoryHistoryPort } from "./history-types.js";
 import { guardCompletion, type CompletionLimits } from "./completion-guard.js";
 import { registerMemorySearchTool } from "../tools/memory-search-tool.js";
 import { registerMemoryTool } from "../tools/memory-tool.js";
+import { registerSkillTool } from "../tools/skill-tool.js";
 import { attachRetrieval, type RetrievalBudget } from "./retrieval.js";
 import type { MemoryStore } from "../store/memory-store.js";
-import type { MemoryConfig } from "../types.js";
+import type { SkillStore } from "../store/skill-store.js";
+import type { MemoryConfig, SkillIndex } from "../types.js";
 import { replaceOwnedBlocks } from "./prompt-blocks.js";
 import { buildScopedMemoryPolicy } from "./policy.js";
 import {
@@ -198,6 +200,8 @@ export interface ScopedHermesHandle {
   readonly store: MemoryStore;
   /** The cross-scope profile store, or null in a scope-only tenant. */
   readonly profileStore: MemoryStore | null;
+  /** Tenant-scoped procedural skill store (same root as `layout.skillsDir`). */
+  readonly skillStore: SkillStore;
   /** Resolves once the initial disk load has completed; never rejects unhandled. */
   readonly ready: Promise<void>;
   /** Bounded observation window for this tenant. Never throws into callers. */
@@ -223,6 +227,12 @@ export interface ScopedHermesHandle {
    * window becomes retrievable again (re-added), never a past-window one (R2).
    */
   reindexSessions(): Promise<SessionBackfillStats>;
+  /**
+   * List this tenant's procedural skills (backlog #11's rpc equivalent —
+   * `/memory-skills` uses registerCommand, a no-op under rpc). Scope-filtered
+   * to this tenant root; no project axis (#7 stays 不做).
+   */
+  listSkills(): Promise<readonly SkillIndex[]>;
   /** Erase this scope; optionally the user's shared profile too. */
   erase(options?: EraseOptions): Promise<void>;
   /** Release the root claim and pinned connections. */
@@ -245,7 +255,7 @@ export function openScopedHermesMemory(options: ScopedHermesOptions): ScopedHerm
 
 function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): ScopedHermesHandle {
   const core = acquireTenantCore(options, roots);
-  const { layout, config, store, profileStore, standingStore, dbManager, ready, backgroundGate, backfillGate } = core;
+  const { layout, config, store, profileStore, standingStore, skillStore, dbManager, ready, backgroundGate, backfillGate } = core;
 
   // Per-view by contract, not by accident: the provider hands each open its
   // own trace-bearing telemetry, and the completion callback is a per-session
@@ -341,7 +351,8 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       // claiming it then would promise a block that is never injected.
       hasAutoRetrieval: options.autoRetrieve !== false && options.injectPrompt !== false,
       hasSessionSearch: sessionSearchEnabled,
-      hasSkills: false,
+      // Only true when the tool is really mounted — same rule as the flags above.
+      hasSkills: true,
       hasProjectStore: false,
       hasSharedProfile: profileStore !== null,
     });
@@ -361,6 +372,7 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
     config,
     store,
     profileStore,
+    skillStore,
     ready,
     telemetry,
     metrics: () => telemetry.snapshot(),
@@ -410,6 +422,10 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       const observedPi = instrumentToolRegistration(pi, telemetry);
       registerMemoryTool(observedPi, store, () => null, dbManager);
       registerMemorySearchTool(observedPi, dbManager, { usageTrackingEnabled: config.usageHitTrackingEnabled });
+      // Procedural skills (backlog #1/#2): upstream's registerSkillTool is
+      // import-safe since the store's AGENT_ROOT became lazy; all dirs are
+      // injected from layout, so no host-global skill path is touched.
+      registerSkillTool(observedPi, skillStore);
       // session_search + live indexing of the current session
       // (SESSION-SEARCH-DESIGN.md §4.2): the tool registers through the
       // metrics Proxy like the others; the index listeners attach to the raw
@@ -512,6 +528,10 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
         backfillGate,
         dbClosed,
       );
+    },
+    async listSkills() {
+      await ready;
+      return skillStore.loadIndex("global");
     },
     async erase(eraseOptions?: EraseOptions) {
       // Erasure is a provider-level operation, so its metric belongs here (not
