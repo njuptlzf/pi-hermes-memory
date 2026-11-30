@@ -137,6 +137,59 @@ test("规则④：TASKS.md 头部自洽——verified 日期行引用的 tag 与
   );
 });
 
+// --- rule ⑤: summary prose must not contradict the verdict table ---
+// The assessment summary paragraph ("remaining 延后 rows are …") restates what
+// the per-row verdict table already says. When a row flips to 已发布/已实现,
+// hand-updated prose is exactly where the contradiction appears (observed
+// 2026-11-30: #12/#18 shipped in 0.11.0-scoped.10 but the summary still listed
+// them as 延后). This IS checkable in one commit — both sides live in the same
+// file — so it gets gated, unlike external host-repo state (see checklist note).
+test("规则⑤：TASKS.md 总结段的 延后 行号集合与逐行判定表一致（防叙述矛盾）", () => {
+  const text = read("docs/fork/TASKS.md");
+  const lines = text.split(/\r?\n/);
+
+  // Verdict table rows: `| N | **VERDICT** | …` — a released/landed row is one
+  // whose verdict cell contains 已发布/已实现/DONE. A row counted as deferred
+  // must literally contain 延后 and none of those markers.
+  const released = new Set<number>();
+  const deferred = new Set<number>();
+  for (const line of lines) {
+    const m = line.match(/^\|\s*(\d+)\s*\|\s*([^|]+)\|/);
+    if (!m) continue;
+    const n = Number(m[1]);
+    const verdict = m[2]!;
+    if (/已发布|已实现|DONE/.test(verdict)) released.add(n);
+    else if (/延后/.test(verdict)) deferred.add(n);
+  }
+  assert.ok(released.size > 0 && deferred.size > 0, "判定表锚点解析失败——规则⑤空转即失效");
+
+  // Summary paragraph: the sentence(s) starting at "remaining 延后 rows are".
+  const start = lines.findIndex((l) => /remaining 延后 rows are/.test(l));
+  assert.ok(start >= 0, 'TASKS.md 缺 "remaining 延后 rows are" 总结锚点——总结段被删/改写时须同步本守卫');
+  let summary = "";
+  for (let i = start; i < lines.length; i++) {
+    summary += lines[i] + " ";
+    if (/\.\s*$/.test(lines[i]!.trim())) break; // sentence ends on a period-terminated line
+    if (i - start > 6) break;
+  }
+  const listed = new Set<number>();
+  // Only row numbers in the "rows are …" enumeration (before the first
+  // explanatory parenthesis / em-dash clause about #4's tails).
+  // The enumeration always ends at the em-dash before the explanatory clause
+  // (both the drifted text "#11, #12, #18 — six numbered…" and the fixed text
+  // "and #4 — four rows…" share this shape). Splitting on any earlier keyword
+  // would truncate the list and silently stop the rule from seeing rows.
+  const enumPart = summary.split("—")[0] ?? "";
+  for (const m of enumPart.matchAll(/#(\d+)/g)) listed.add(Number(m[1]));
+
+  const contradiction = [...listed].filter((n) => released.has(n));
+  assert.deepEqual(
+    contradiction,
+    [],
+    `总结段把已落地的行仍列为 延后：${contradiction.map((n) => "#" + n).join(", ")}——逐行判定表为准，修总结段（或表本身改错了）`,
+  );
+});
+
 // --- self-check: the guard itself catches drift (agent-chat rule ④⑤ pattern) ---
 test("守卫自检：版本锚点匹配器真的抓得到漂移，正常文本要放过", () => {
   // A stale provider line must parse.

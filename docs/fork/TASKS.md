@@ -61,7 +61,10 @@ The upstream source repository (`chandra447/pi-hermes-memory`) publishes a
 Moving `latest` back is a fork-version rollback, never a switch to upstream.
 "Install the stable release" means "install the fork build we promoted"; the
 `*-scoped.N` suffix marks the release line, not a perpetual beta.
-agent-chat packages are at `v0.8.0` across protocol/server/web (separate repo).
+agent-chat packages are at `v0.10.0` across `protocol`/`server` (separate repo;
+verified 2026-11-30 against agent-chat main `dd28bec` — the maintenance-entry
+consumer R-039 landed there in PRs #35/#36). Host current state is owned by the
+host repo's own tracker; re-verify against it before quoting this line.
 The local `npmmirror.com` mirror lags — do not use it to judge publish state;
 pin `--registry=https://registry.npmjs.org --prefer-online` when verifying.
 
@@ -151,8 +154,8 @@ it is deliberate rather than lost work — see `docs/fork/WIRING-RATIONALE.md`.
 | --- | --- | --- | --- | --- |
 | 1 | Procedural skills (`skill_manage`) | `SkillStore`, `registerSkillTool`, CRUD, structured `SKILL.md` rendering | not mounted; `hasSkills:false`; `skillsEnabled` has no effect | per-tenant skill roots; whether procedures belong in a scope |
 | 2 | Skill discovery / migration | `resources_discover`, legacy skill migration, `ensureDiscoveredRoots` | no discovery handler; no skill roots under the tenant layout | host already owns discovery; avoid duplicates with Pi's own skills |
-| 3 | `session_search` tool | legacy SQLite FTS5 variant and `anchors` variant | current-session + host-port backfill DONE (scoped.6 + SESSION-BACKFILL); `hasSessionSearch:true` when history port/mount present | post-sync review 2026-11-29 (v0.12.0/#307): hyphenated-bareword raw queries (`alpha OR policy-only`) no longer die `no such column` — shared `normalizeFts5Query` benefits `session_search` AND `memory_search`; regression test worth adding at next maintenance slice |
-| 4 | Session index pipeline | backfill, live index, shutdown indexing, prune/retention, ephemeral cleanup, recovery maintenance, `session_files` metadata | backfill+live index+prune/retention wired (scoped.6–.9, SESSION-BACKFILL/P6); ephemeral cleanup + recovery maintenance + `session_files` not | which pieces the host already owns (shutdown, cleanup); re-check remaining after each sync |
+| 3 | `session_search` tool | legacy SQLite FTS5 variant and `anchors` variant | current-session + host-port backfill DONE (scoped.6 + SESSION-BACKFILL); `hasSessionSearch:true` when history port/mount present | post-sync review 2026-11-29 (v0.12.0/#307): hyphenated-bareword raw queries (`alpha OR policy-only`) no longer die `no such column` — shared `normalizeFts5Query` benefits `session_search` AND `memory_search`; follow-up test CLOSED 2026-11-30 (PR #67, `3288776`): both retrieval faces pinned in `tests/scoped/search.test.ts` + `session-search.test.ts` §7 case 12 |
+| 4 | Session index pipeline | backfill, live index, shutdown indexing, prune/retention, ephemeral cleanup, recovery maintenance, `session_files` metadata | backfill+live index+prune/retention+recovery sidecar wired (scoped.6–.9, SESSION-BACKFILL/P6 residual D `b7d5dc5`); ephemeral cleanup + `session_files` not — judged unneeded (cursor + reconcile cover them) | which pieces the host already owns (shutdown, cleanup); re-check remaining after each sync |
 | 5 | Correction detection | `setupCorrectionDetector` two-pass pattern filter, immediate save | not wired; corrections only reach memory via periodic review | can reuse `runMemoryOps` + injected `complete`; needs trigger and routing |
 | 6 | Tool-call-aware review nudge | tool-call threshold, `reviewEnabled`/`nudgeInterval`/`nudgeToolCalls`, UI notification | scoped review counts only user turns (default 6), no config knobs, no notify | host event shape; whether UI notification belongs to the provider |
 | 7 | Project memory layer | cwd binding, `projects-memory/<project>`, `target:"project"` | deliberately absent: tenant root is the scope, `projectStoreRef()` is null | project dimension would reintroduce a shared axis the host removed |
@@ -228,9 +231,11 @@ live one. #4 residuals D (recovery sidecar convergence) and A (bounded retention
 prune) are implemented 2026-11-26 per `P6-SESSION-MAINTENANCE-DESIGN.md` —
 both fork-owned, default behavior unchanged. `session_files` materialisation and
 orphan review-session cleanup remain unneeded: their capabilities are covered by
-the backfill cursor + reconcile. The remaining 延后 rows are #1, #2, #4
-(the two covered tails only, both judged unneeded), #11, #12, #18 — six numbered
-rows, but only five actionable work items since #4's tails need no work. #8 landed
+the backfill cursor + reconcile. The remaining 延后 rows are #1, #2, #11 (all gated on a confirmed tenant-skill
+requirement) and #4 — four rows, and #4's uncovered tails (ephemeral cleanup,
+`session_files`) are judged unneeded, covered by the backfill cursor +
+per-open reconcile. #12 and #18 left the 延后 set when they shipped in
+`0.11.0-scoped.10`. #8 landed
 in two PRs per the design's §9 split:
 **PR #21** fixed D1 (the section was injected twice on the agent-chat path) and
 folded in R8's `reviewEnabled` port gap — same defect class, a policy switch a
