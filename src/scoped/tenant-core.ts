@@ -32,6 +32,7 @@ import {
   reconcileMarkdownMemoryScope,
 } from "../store/sqlite-memory-store.js";
 import type { MemoryConfig } from "../types.js";
+import { SkillStore } from "../store/skill-store.js";
 import { createScopedBackfillGate, type ScopedBackfillGate } from "./backfill-gate.js";
 import { createBackgroundGate, type BackgroundGate } from "./background-gate.js";
 import type { ScopedHermesOptions } from "./entry.js";
@@ -53,6 +54,8 @@ export interface TenantCore {
   readonly profileStore: MemoryStore | null;
   readonly store: MemoryStore;
   readonly standingStore: StandingInstructions | null;
+  /** Per-tenant procedural skills (backlog #1/#2). Core-level: one root, one store, shared by views. */
+  readonly skillStore: SkillStore;
   readonly dbManager: DatabaseManager;
   readonly dbLockPath: string;
   /** Resolves once the initial disk load + mirror seed completed. */
@@ -127,6 +130,19 @@ function createTenantCore(options: ScopedHermesOptions, roots: ScopedRoots): Ten
     ? null
     : new StandingInstructions(layout.standingFile);
 
+  // Procedural skills: every option is host-computed (layout.skillsDir), so the
+  // upstream store's lazy resolveAgentRoot() fallback is never reached — the
+  // scoped boundary never reads process.env / os.homedir(). No project axis:
+  // projectSkillsDir/projectName stay null (#7 stays 不做).
+  const skillStore = new SkillStore({
+    globalSkillsDir: layout.skillsDir,
+    piGlobalSkillsDir: layout.skillsDir,
+    projectSkillsDir: null,
+    projectName: null,
+    legacySkillsDir: layout.skillsDir,
+    migrationSentinelPath: path.join(layout.skillsDir, ".scoped-skills-migrated"),
+  });
+
   const dbManager = new DatabaseManager(layout.memoryDir);
   const dbLockPath = path.join(layout.memoryDir, ".pi-hermes-locks.sqlite");
 
@@ -138,6 +154,7 @@ function createTenantCore(options: ScopedHermesOptions, roots: ScopedRoots): Ten
     profileStore,
     store,
     standingStore,
+    skillStore,
     dbManager,
     dbLockPath,
     ready: Promise.resolve(), // replaced below; placeholder keeps the object literal total

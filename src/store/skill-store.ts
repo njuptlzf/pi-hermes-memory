@@ -20,7 +20,7 @@ import {
   tokenizeForSimilarity,
 } from "./skill-utils.js";
 import type { SkillDocument, SkillIndex, SkillResult, SkillScope } from "../types.js";
-import { AGENT_ROOT } from "../paths.js";
+import { resolveAgentRoot } from "../paths.js";
 
 interface SkillStoreOptions {
   /** Where this extension writes global skills. Never Pi's own root. */
@@ -162,7 +162,10 @@ export class SkillStore {
   private migrationSentinelPath: string;
 
   constructor(options: SkillStoreOptions = {}) {
-    const agentRoot = AGENT_ROOT;
+    // Fork divergence (docs/fork/SKILLS-WIRING-DESIGN.md R1): resolve at
+    // construction time, not import time. Every dir is an injectable option,
+    // so the scoped caller supplies all six and never reaches process.env.
+    const agentRoot = resolveAgentRoot();
     this.globalSkillsDir = options.globalSkillsDir ?? path.join(agentRoot, "pi-hermes-memory", "skills");
     this.piGlobalSkillsDir = options.piGlobalSkillsDir ?? path.join(agentRoot, "skills");
     this.projectSkillsDir = options.projectSkillsDir ?? null;

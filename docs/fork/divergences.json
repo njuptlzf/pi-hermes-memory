@@ -116,10 +116,10 @@
     },
     {
       "path": "src/store/skill-store.ts",
-      "status": "planned",
+      "status": "applied",
       "surface": "skill store",
-      "change": "storage root threaded in instead of read from AGENT_ROOT",
-      "reason": "Bypasses config today; 2 references.",
+      "change": "AGENT_ROOT import replaced with lazy resolveAgentRoot() call inside the constructor; all dirs remain injectable options, so scoped passes all six and never reaches process.env / os.homedir() (SKILLS-WIRING-DESIGN.md R1)",
+      "reason": "Bypasses config today; 2 references. Import-time env is a forced blocker for the scoped adapter; lazy resolution keeps upstream defaults unchanged.",
       "risk": "edit",
       "anchors": [
         "AGENT_ROOT"
@@ -1078,6 +1078,33 @@
       "risk": "new",
       "anchors": [],
       "baseBlob": null
+    },
+    {
+      "path": "docs/fork/SKILLS-WIRING-DESIGN.md",
+      "status": "applied",
+      "surface": "skills wiring design record (#1/#2/#11)",
+      "change": "New fork-owned design record: lazy AGENT_ROOT, core-level SkillStore over layout.skillsDir, upstream registerSkillTool reuse, listSkills rpc surface, counterfactual gate.",
+      "reason": "Design record is the implementation contract per UPSTREAM-MAPPING.md §3.2; every new fork-owned file needs a registration.",
+      "risk": "add",
+      "anchors": [
+        "SKILLS-WIRING-DESIGN.md",
+        "layout.skillsDir",
+        "registerSkillTool",
+        "listSkills"
+      ]
+    },
+    {
+      "path": "tests/scoped/skills.test.ts",
+      "status": "applied",
+      "surface": "tenant skills contract tests (#1/#2/#11)",
+      "change": "New fork-owned tests: skillsDir under tenant root, create/list roundtrip, two-tenant isolation, import-safe tool chain.",
+      "reason": "Contract tests for the newly wired capability; fork-owned file registration.",
+      "risk": "add",
+      "anchors": [
+        "listSkills",
+        "skillStore",
+        "skillsDir"
+      ]
     }
   ]
 }
