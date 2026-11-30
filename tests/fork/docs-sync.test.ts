@@ -166,12 +166,12 @@ test("规则⑤：TASKS.md 总结段的 延后 行号集合与逐行判定表一
   // Summary paragraph: the sentence(s) starting at "remaining 延后 rows are".
   const start = lines.findIndex((l) => /remaining 延后 rows are/.test(l));
   assert.ok(start >= 0, 'TASKS.md 缺 "remaining 延后 rows are" 总结锚点——总结段被删/改写时须同步本守卫');
-  let summary = "";
-  for (let i = start; i < lines.length; i++) {
-    summary += lines[i] + " ";
-    if (/\.\s*$/.test(lines[i]!.trim())) break; // sentence ends on a period-terminated line
-    if (i - start > 6) break;
-  }
+  // Collect from the anchor to the first sentence boundary (". " or "." at
+  // end-of-line). Using a line-ending period was too greedy: it swallowed the
+  // following sentences, whose #N references (#12/#18 leaving the set, #8's
+  // two PRs) then looked like they were still in the 延后 enumeration.
+  const fromAnchor = text.slice(text.indexOf("remaining 延后 rows are"));
+  const summary = fromAnchor.split(/\.\s|\.(?:\r?\n)/)[0] ?? "";
   const listed = new Set<number>();
   // Only row numbers in the "rows are …" enumeration (before the first
   // explanatory parenthesis / em-dash clause about #4's tails).
