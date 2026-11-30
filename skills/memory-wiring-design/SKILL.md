@@ -70,6 +70,19 @@ Enablement: <config knob / port field / handle method + file:line>
   a design doc**, needs a `divergences.json` row or the PR fails.
 - **Status** lives in `docs/fork/TASKS.md`, not here. When asked "what's next",
   answer only from that tracker.
+- **Doc-state drift is a release defect, not housekeeping.** The tracker's
+  current-state anchors (header tag/verified-date, `待 release` markers, npm-state
+  line) go stale one release behind unless updated inside the release PR — the
+  host repo hit exactly this across three dep-bumps before machine-gating the
+  discipline (`docs-boundary.test.ts` rules ④/⑤ of `agentchat-plugin-wiring`).
+  The fork port: `tests/fork/docs-sync.test.ts` (runs in CI's `npm test`)
+  reconciles `package.json` ↔ `PROVIDER_VERSION` ↔ CHANGELOG top section ↔
+  TASKS.md header tag; `docs/PUBLISHING.md` §Fork line: manual release checklist
+  folds the doc flip into the release cut. Two design rules inherited from the
+  host: only same-commit invariants get gated (external registry state goes into
+  the checklist as a verification step instead), and prose carrying history
+  markers is exempt — better a false positive costing one marker than a missed
+  drift. See [wiring-verdict.md](wiring-verdict.md) §Release-cut doc sync.
 
 ## Production flow (to the design record)
 

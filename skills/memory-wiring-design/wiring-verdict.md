@@ -102,8 +102,11 @@ merge branch before the release bump — and record it as a dated sync row in
    become TASKS candidate rows. "No new surface" is also a finding: write it.
 4. **Update `docs/fork/TASKS.md`**: flip stale verdicts with dated evidence, add
    surfaced candidates, record the sync row (new base, affected surface, verdicts).
-   The version line then follows AGENTS.md §Releasing — `<upstream-base>-scoped.1`,
-   counter reset.
+   Any follow-up the review produces (e.g. "regression test worth adding at the
+   next maintenance slice") goes into the affected candidate row's
+   **Analyse-before-doing cell**, never into prose outside the table — the table
+   is what "what's next" queries read. The version line then follows
+   AGENTS.md §Releasing — `<upstream-base>-scoped.1`, counter reset.
 
 Worked example (0.12.0 sync, 2026-11-29, PR #61): the range touched one engine
 file (`src/store/fts-query.ts` — #307 quotes hyphenated barewords) plus tests.
@@ -116,3 +119,43 @@ error surfaced; after, the bareword is quoted and the search returns. Step 3: th
 range added zero capability surface (no handler/tool/config/export files) — no
 candidate rows, no stale verdict flips. Step 4: TASKS sync row; release
 `0.12.0-scoped.1` with N reset per the version rule.
+
+## Release-cut doc sync (machine-gated, not memory-gated)
+
+Every release cut moves three single-source-of-truth anchors: `package.json`
+version, `PROVIDER_VERSION`, and the CHANGELOG top section. The fork's docs
+*quote* those anchors as current state — TASKS.md header
+(`Current fork tag: vX`, `Status verified … at <sha>`), the `待 release` markers
+on rows the release carries, and the "Official npm state" line. Updating them
+from memory is where drift starts: after `0.12.0-scoped.2` shipped (PR #66),
+the header still described `scoped.1` and three rows still said 待 release — a
+stale tracker actively mis-prioritizes the next session's "what's next".
+
+The host repo solved the same disease across three dep-bumps by machine-gating
+it: `docs-boundary.test.ts` rules ④/⑤ (`agentchat-plugin-wiring`) reconcile
+docs' version claims against `package.json` in CI, with a history-marker
+exemption so milestone prose is not false-flagged. The fork port keeps the same
+three design decisions:
+
+1. **Gate only what is checkable in one commit.** `tests/fork/docs-sync.test.ts`
+   (runs inside CI's `npm test`) asserts package.json ↔ PROVIDER_VERSION ↔
+   CHANGELOG top ↔ TASKS header tag are one version. npm dist-tags are external
+   registry state — no same-commit truth exists — so they go to the
+   `docs/PUBLISHING.md` §Fork line checklist as a post-publish verification step
+   instead of a fake assertion.
+2. **Update inside the release PR.** The checklist's step 3 flips the header and
+   the `待 release` markers before the tag is cut; the guard then proves it.
+   Docs sync is a release step, not later archaeology.
+3. **Exempt by marker, not by file.** A row keeping `待 release` while its
+   version has shipped must fail; genuine history prose (dated sync rows,
+   "released in …" notes) already carries date/version markers and never uses
+   the live marker form. The guard also self-tests that its matchers catch drift
+   (the host's 规则④/⑤自检 pattern) — a guard that silently stopped matching is
+   worse than no guard.
+
+When wiring lands a row onto a pending release, the same PR that flips
+`延后/采纳 → 已实现（待 release）` is where the row is later reconciled: the
+release PR flips it to `已发布 vX` (rule: live-marker + released-version is the
+failure shape the guard cannot see per-row, so keep the marker text exact —
+`待 release` — for any future per-row gate).
+
