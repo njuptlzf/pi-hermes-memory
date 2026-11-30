@@ -1068,6 +1068,16 @@
       "risk": "new",
       "anchors": [],
       "baseBlob": null
+    },
+    {
+      "path": "tests/fork/docs-sync.test.ts",
+      "status": "applied",
+      "surface": "fork test suite",
+      "change": "docs-sync guard: package.json version === PROVIDER_VERSION; CHANGELOG topmost released section === package.json; TASKS.md header Current-fork-tag + verified-date tag reconcile against package.json; anchor-file existence. Self-check rule proves the matchers catch drift and pass clean text.",
+      "reason": "Fork-owned file; never conflicts on merge. Ports the host repo docs-boundary rules 4/5 shape (agentchat-plugin-wiring) to the fork's version-state anchors, after the 2026-11-30 TASKS.md header drift (tag a release behind). External npm dist-tags are deliberately NOT asserted (registry state, checked in the release checklist).",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
     }
   ]
 }

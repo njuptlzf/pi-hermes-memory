@@ -148,6 +148,38 @@ Dispatch a failed publish again with the same `ref` once the cause is fixed — 
 
 Version `0.10.0-beta.1` plus `dist-tag: next`. A prerelease with `latest` is rejected, and the GitHub Release is marked prerelease so it does not become "Latest".
 
+### Fork line: manual release checklist
+
+The `*-scoped.N` line is cut by hand (AGENTS.md §Releasing, `scripts/publish-scoped.mjs`)
+— never through `release.yml`, which checks out `main`'s pre-fork version and would
+publish the wrong package. The bump leaves the fork's own docs holding "current state"
+claims (the TASKS.md header tag, the "Official npm state" line, `待 release` markers on
+rows that just shipped). Those drift silently between releases if updated by memory, so
+**fold the docs-sync step into the release, don't leave it to later archaeology** —
+this is the fork-side counterpart of the host's `docs-boundary.test.ts` rules ④/⑤.
+
+In order, on the release branch:
+
+1. Bump `package.json`, `package-lock.json` (both version fields) and `PROVIDER_VERSION`
+   in `src/scoped/provider.ts` together.
+2. Add the `## [<version>] - <date>` section to `CHANGELOG.md`.
+3. **Update the docs-sync anchors** so the next session reads a correct baseline:
+   - `docs/fork/TASKS.md` header — "Status verified **<date>** on `main` at `<sha>`" and
+     "Current fork tag: `v<version>`";
+   - flip any `待 release` marker to `已发布 \`<version>\`` for rows this release carries;
+   - the "Official npm state" line is left for step 6 (it is registry state, not repo state).
+4. `npx tsx --test tests/fork/docs-sync.test.ts` must be green — it asserts rules ①–④
+   (package.json↔PROVIDER_VERSION↔CHANGELOG↔TASKS header tag are one version). It cannot
+   see npm dist-tags, which is exactly why step 3 updates the header and step 6 verifies
+   the registry separately.
+5. Commit, tag `v<version>`, then `node scripts/publish-scoped.mjs` (guards version
+   drift / dirty tree / duplicate / credentials; publishes under `next`).
+6. After the tag lands: verify `next` on the official registry, promote `latest` by hand
+   if this build becomes the default install, and update the TASKS.md "Official npm
+   state" line with the real `npm view @njuptlzf/pi-hermes-memory dist-tags` output
+   (`--registry=https://registry.npmjs.org --prefer-online`, never the local mirror).
+7. Sync the host's dependency pin and re-run its conformance (separate repo).
+
 ### Recovery
 
 |Symptom|Action|
