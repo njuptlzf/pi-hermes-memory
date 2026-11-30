@@ -19,10 +19,11 @@ import { reportScopedIndexFailure } from "../../src/scoped/session-search.js";
  * wiring regression fails here even when store-level tests still pass.
  *
  * Design record: docs/fork/SESSION-SEARCH-DESIGN.md §7 (tests 1-11 map 1:1
- * to the `it` cases). Snapshots carry getHeader/getEntries and the §3.1
- * trap-shaped getSessionFile (present, returns undefined) — agent-chat's
- * SessionManager behaves exactly like that, so any accidental switch to
- * indexLiveSession makes test 2 find zero rows.
+ * to the `it` cases; test 12 is the #307 post-sync regression from
+ * TASKS.md #3, added 2026-11-30). Snapshots carry getHeader/getEntries and
+ * the §3.1 trap-shaped getSessionFile (present, returns undefined) —
+ * agent-chat's SessionManager behaves exactly like that, so any accidental
+ * switch to indexLiveSession makes test 2 find zero rows.
  */
 
 interface CapturedTool {
@@ -337,6 +338,42 @@ describe("session_search: isolation + best-effort (§7 tests 6, 7, 11)", () => {
 
     const messages = capturedErrors.filter((args) => String(args[0]).includes("session index failed"));
     assert.equal(messages.length, 2, "both handlers must report the real failure");
+  });
+});
+
+describe("session_search: #307 hyphenated-query regression (post-sync review 2026-11-29)", () => {
+  it("test 12: hyphenated barewords in raw operator queries search without failing", async () => {
+    // TASKS.md #3, post-sync review 2026-11-29: the scoped session_search face
+    // rides the shared normalizeFts5Query (src/store/session-search.ts:160).
+    // Before upstream #307, `alpha OR policy-only` made FTS5 read `policy-only`
+    // as column arithmetic; the resulting `no such column: only` is NOT matched
+    // by isFts5QueryError, so the #122 retry chain never ran and the raw
+    // SQLite error threw out of searchSessions → execute. Regression-pins the
+    // tenant-wired surface (the store-level unit tests in tests/store/
+    // fts-query.test.ts cover the normalizer itself).
+    const { handle, tools, handlers } = mountTenant({ root: tempRoot("hyphen") });
+    await handle.ready;
+    const snapshot = makeSnapshot(HEADER, [
+      messageEntry("m1", "user", "the rollout is policy-only for now", "2026-11-25T09:01:00Z"),
+      messageEntry("m2", "assistant", "tracked in PA-14 with a develop-tdd flow", "2026-11-25T09:02:00Z"),
+    ]);
+    await fireTurnEnd(handlers, snapshot);
+
+    const or = await tools.get("session_search")!.execute("tc", { query: "alpha OR policy-only" });
+    assert.equal(or.details.success, true, "the query must not error out of the tool");
+    assert.equal(or.details.count, 1);
+    assert.match(toolText(or), /policy-only/);
+
+    const and = await tools.get("session_search")!.execute("tc", { query: "PA-14 AND develop-tdd" });
+    assert.equal(and.details.success, true);
+    assert.equal(and.details.count, 1);
+    assert.match(toolText(and), /PA-14/);
+
+    // A parseable operator query that simply matches nothing stays an honest
+    // zero-result success, not an error path.
+    const none = await tools.get("session_search")!.execute("tc", { query: "alpha OR policy-never-said" });
+    assert.equal(none.details.success, true);
+    assert.equal(none.details.count, 0);
   });
 });
 

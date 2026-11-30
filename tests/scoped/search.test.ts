@@ -179,4 +179,39 @@ describe("scoped retrieval wiring", () => {
     assert.doesNotMatch(result.text, /old tenant entry/);
     assert.notStrictEqual(result.count, 1);
   });
+
+  // Regression for upstream #307 (fork line 0.12.0, TASKS.md #3 post-sync
+  // review 2026-11-29): normalizeFts5Query quotes hyphenated barewords in raw
+  // operator queries before FTS5 reads them as column arithmetic. Before the
+  // fix, `alpha OR policy-only` failed with `no such column: only` — a message
+  // isFts5QueryError does NOT recognize, so the parse-error retry never ran and
+  // the raw SQLite error punched out of searchMemories through this tool
+  // (memory-search-tool.ts has no catch around the search). The scoped
+  // memory_search face rides the same shared normalizer, so this pins the
+  // improvement at the tenant-wired surface, not just tests/store/fts-query.
+  it("searches hyphenated barewords in raw operator queries without failing (#307)", async () => {
+    const { tools } = mount({ storageRoot: tempRoot("hyphen") });
+    await add(tools, "memory", "the release gate is policy-only for tenants");
+    await add(tools, "memory", "ticket PA-14 tracks the develop-tdd flow");
+
+    // OR with one hyphenated bareword: hits the entry carrying the term.
+    const or = await search(tools, "alpha OR policy-only");
+    assert.strictEqual(or.count, 1);
+    assert.match(or.text, /policy-only/);
+
+    // AND with both terms hyphenated: each side is quoted data, not syntax.
+    const and = await search(tools, "PA-14 AND develop-tdd");
+    assert.strictEqual(and.count, 1);
+    assert.match(and.text, /PA-14/);
+
+    // A quoted phrase stays byte-identical through the normalizer (syntax the
+    // caller wrote deliberately): searching the phrase form hits the same row.
+    const quoted = await search(tools, '"policy-only" OR alpha');
+    assert.strictEqual(quoted.count, 1);
+
+    // Operator query that parses but matches nothing returns an honest empty
+    // result — the fix must not turn misses into errors.
+    const none = await search(tools, "alpha OR policy-never-indexed");
+    assert.strictEqual(none.count, 0);
+  });
 });
