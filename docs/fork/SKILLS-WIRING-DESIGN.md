@@ -1,7 +1,7 @@
 # Skills wiring design — backlog #1 + #2 + #11
 
 > Fork-owned file. Design record per `UPSTREAM-MAPPING.md` §3.2 — an executable
-> contract, not a sketch. Status: **implemented** (see docs/fork/TASKS.md #1/#2/#11). Companion to
+> contract, not a sketch. Status: **implemented** (squash `48aa25a`, PR #73). Companion to
 > `SESSION-SEARCH-DESIGN.md` (same forced constraint: import-time `AGENT_ROOT`)
 > and `WIRING-CONTRACT.md` §5 (host-side wiring lives in the host repo).
 
