@@ -153,6 +153,31 @@ three design decisions:
    (the host's 规则④/⑤自检 pattern) — a guard that silently stopped matching is
    worse than no guard.
 
+**Narrative summary paragraphs and cross-repo claims are the two shapes the
+version-anchor rules cannot see — both escaped on 2026-11-30 and both are now
+part of the flip sweep:**
+
+- **Prose restating the table.** The assessment summary ("remaining 延后 rows
+  are …") duplicates verdict-table state in free text; rows flipping to
+  已发布/已实现 left it naming them as 延后. `docs-sync.test.ts` rule ⑤ now
+  machine-checks the exact contradiction (summary-listed row ∩ released row
+  must be empty) — any *new* restating paragraph added later must either get
+  its own rule or be rewritten to point at the table instead of copying it.
+- **Host-repo state quoted in fork docs.** Lines like "agent-chat packages are
+  at vX" have no same-commit truth here — rule ⑤-style gating would be a fake
+  assertion, so they stay checklist items: whenever a wiring sweep touches a
+  row whose design/verdict references host state, `git log` the host repo and
+  re-verify the quoted version/state word before the PR (the `v0.8.0` claim
+  survived three host releases because nobody re-read it at a touch point).
+  The fuller discipline: when *answering* "what's next" from the tracker, any
+  host-side claim in the answer gets verified against the host repo's HEAD
+  first — a tracker written days ago quotes the host as it was, not as it is.
+
+Sweep order for the flip: header tag + verified-date line → per-row live
+markers → summary prose (rule ⑤ red = this step was skipped) → host-state
+quotes (manual, against host HEAD) → Analyse-cell follow-ups closed by the
+same PR get their "worth adding" note flipped to a dated CLOSED pointer.
+
 When wiring lands a row onto a pending release, the same PR that flips
 `延后/采纳 → 已实现（待 release）` is where the row is later reconciled: the
 release PR flips it to `已发布 vX` (rule: live-marker + released-version is the

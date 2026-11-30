@@ -167,9 +167,14 @@ In order, on the release branch:
    - `docs/fork/TASKS.md` header — "Status verified **<date>** on `main` at `<sha>`" and
      "Current fork tag: `v<version>`";
    - flip any `待 release` marker to `已发布 \`<version>\`` for rows this release carries;
+   - re-check the assessment summary paragraph against the verdict table (if rows moved
+     out of 延后, the prose follows — rule ⑤ gates this);
+   - re-verify any host-repo state quoted in fork docs (e.g. "agent-chat packages are
+     at vX") against the host's HEAD — machine gates cannot see another repo;
    - the "Official npm state" line is left for step 6 (it is registry state, not repo state).
-4. `npx tsx --test tests/fork/docs-sync.test.ts` must be green — it asserts rules ①–④
-   (package.json↔PROVIDER_VERSION↔CHANGELOG↔TASKS header tag are one version). It cannot
+4. `npx tsx --test tests/fork/docs-sync.test.ts` must be green — it asserts rules ①–⑤
+   (package.json↔PROVIDER_VERSION↔CHANGELOG↔TASKS header tag are one version; summary
+   prose does not contradict the verdict table). It cannot
    see npm dist-tags, which is exactly why step 3 updates the header and step 6 verifies
    the registry separately.
 5. Commit, tag `v<version>`, then `node scripts/publish-scoped.mjs` (guards version

@@ -77,12 +77,19 @@ Enablement: <config knob / port field / handle method + file:line>
   discipline (`docs-boundary.test.ts` rules ④/⑤ of `agentchat-plugin-wiring`).
   The fork port: `tests/fork/docs-sync.test.ts` (runs in CI's `npm test`)
   reconciles `package.json` ↔ `PROVIDER_VERSION` ↔ CHANGELOG top section ↔
-  TASKS.md header tag; `docs/PUBLISHING.md` §Fork line: manual release checklist
-  folds the doc flip into the release cut. Two design rules inherited from the
+  TASKS.md header tag, plus rule ⑤ (summary prose must not contradict the
+  verdict table); `docs/PUBLISHING.md` §Fork line: manual release checklist
+  folds the doc flip into the release cut. Machine gates cover same-commit
+  version anchors only — **after any wiring lands or release cuts, sweep the
+  two shapes CI cannot see**: narrative summaries restating the table, and
+  host-repo state quoted in fork docs (re-verify against the host's HEAD; a
+  tracker written days ago quotes the host as it was). See
+  [wiring-verdict.md](wiring-verdict.md) §Release-cut doc sync for the sweep
+  order. Two design rules inherited from the
   host: only same-commit invariants get gated (external registry state goes into
   the checklist as a verification step instead), and prose carrying history
   markers is exempt — better a false positive costing one marker than a missed
-  drift. See [wiring-verdict.md](wiring-verdict.md) §Release-cut doc sync.
+  drift.
 
 ## Production flow (to the design record)
 
