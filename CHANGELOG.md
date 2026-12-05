@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0-scoped.3] - 2026-12-06
+
+Fork release carrying the per-tenant procedural-skills wiring (design `docs/fork/SKILLS-WIRING-DESIGN.md`, implementation PR #73). Published as `@njuptlzf/pi-hermes-memory`.
+
+### Added
+- **Procedural skills wired into the scoped entry (backlog #1/#2/#11, PR #73)**: upstream `registerSkillTool` is reused directly on a core-level `SkillStore` rooted at `layout.skillsDir` (a previously dead field with zero consumers) — all six store options injected, no project axis (#7 stays 不做). The one forced blocker was upstream's import-time `AGENT_ROOT` (`skill-store.ts` → `paths.ts`); it becomes a lazy `resolveAgentRoot()` call inside the constructor (divergence `src/store/skill-store.ts` flipped planned → applied; upstream defaults unchanged). `capabilities.hasSkills` is now `true` only when the tool is actually mounted, killing a dead config key, and `handle.listSkills()` is the rpc-equivalent surface of the inert `/memory-skills` command (#11). Design record: `docs/fork/SKILLS-WIRING-DESIGN.md`; seam tests: `tests/scoped/skills.test.ts` (4 cases: tenant root, CRUD roundtrip, two-tenant isolation, import-time env safety).
+
+### Fixed
+- (test) `tests/scoped/search.test.ts` + `session-search.test.ts` §7 case 12 pin the upstream #307 hyphenated-bareword fix on both retrieval faces (PR #67, `3288776`) — behavior was already shipped in `0.12.0-scoped.1`, now regression-covered.
+
+### Changed
+- **Backlog #4 ephemeral prune verdict flipped to 不做 (PR #72)**: a seam test (`tests/scoped/session-maintenance.test.ts` case 10) proves upstream's `pruneEphemeralReviewSessions` predicate (`NOT EXISTS(session_files)` + content LIKE wrapper at message start) matches an ordinary host-supplied user message on the tenant mirror — wiring it would delete legitimate conversations, a data-loss defect, not a noop. Row #4's cell carries the locators; re-open only if upstream narrows the predicate to a non-content signal.
+- No host-side contract change: skills ride the existing provider-session tools surface; the agent-chat dependency pin stays its own repo's release step.
+
 ## [0.12.0-scoped.2] - 2026-11-29
 
 Fork release carrying the tenant pool (design `docs/fork/TENANT-POOL-DESIGN.md`, implementation PR #64, calibration #65). Published as `@njuptlzf/pi-hermes-memory`.

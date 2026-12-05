@@ -5,10 +5,11 @@ Companion to `docs/fork/UPSTREAM-MAPPING.md` (what the fork is allowed to change
 `docs/fork/F0-BASELINE.md` (the measured baseline) and
 `docs/fork/WIRING-RATIONALE.md` (why capabilities are wired incrementally).
 
-Status verified **2026-11-30** on `main` at `df2edd8` (fork line graduated from `spike/f0-scoped-entry`).
-Current fork tag: `v0.12.0-scoped.2` (upstream base **0.12.0**, merged PR #61; version
+Status verified **2026-12-06** on `main` at `1506ecf` (fork line graduated from `spike/f0-scoped-entry`).
+Current fork tag: `v0.12.0-scoped.3` (upstream base **0.12.0**, merged PR #61; version
 line reset per AGENTS.md §Releasing). Tenant pool (#23) shipped in `.2` (PR #64,
-calibration #65); P0–P2 are complete (P2 merged in PR #3, `f4407f7`);
+calibration #65), procedural skills (#1/#2/#11, PR #73) in `.3`; P0–P2 are complete
+(P2 merged in PR #3, `f4407f7`);
 all 5 adopted candidate rows are also complete.
 The 22 candidate rows were assessed in order on 2026-11-22; the 5 adopted rows
 (#5, #6, #8, #21, #22) were implemented 2026-11-22/23. P3 is now explicitly
@@ -42,6 +43,7 @@ release checklist (`docs/PUBLISHING.md`), not as separate archaeology.
 | **#4 residual D — recovery sidecar convergence** | PR #36, `b7d5dc5` | `ready` chain awaits `store.maintainRecoveryFiles()` (layered facade → scope + profile roots). Upstream `runRecoveryMaintenance` avoided — its `listMemoryStoreDirs` walks `projectsRoot` (forced). Design `docs/fork/P6-SESSION-MAINTENANCE-DESIGN.md`, tests `tests/scoped/session-maintenance.test.ts` cases 1-3 |
 | **#4 residual A — bounded retention prune** | PR #36, `b7d5dc5` | `src/scoped/session-retention.ts` calls pure `pruneOldSessions` in `withCorruptionRecovery`, kicked off before backfill; default `sessionRetentionDays=0` = no-op. No cursor writes — backfill's own equality skip keeps pruned-but-listed sessions absent. Same design record, tests cases 4-6 |
 | **#4 A host reachability — `policy.dataRetentionDays`** | done — released in `0.11.0-scoped.9` (`v0.11.0-scoped.9`, squash `a43fd37`) | Fork reads host `ctx.policy.dataRetentionDays` (policy-first, fallback `tuning.retentionDays`) and folds into `config.sessionRetentionDays` (Chain A); declares `capabilities.dataRetention: true`. Tests: session-maintenance 7/8 + provider.test descriptor. Host side landed: agent-chat `MemoryPolicy` protocol + manifest + warning (PR #22, `b1e7bcd`; baseline docs PR #18–#21). Release note: PR #42's fixture hardcoded the "recent" session date and time-bombed the next day in CI — fixed in PR #44 (`257c641`, fixture derives freshness from now); case 9 (PR #46, `703e417`) pins the retrieval face — the pruned session's verbatim text no longer matches `searchSessions`, proving "no longer retrievable" on the surface `session_search` reads. Post-release queue CLOSED: agent-chat dep-bump `0.11.0-scoped.6→.9` + conformance pin `=== true` (their PR #23, `cd1c607`), fake-product fixture declares `policy: {dataRetentionDays: 365}` + `memory-policy-wiring.test.ts` end-to-end wiring check (their PR #24). Layering settled there: the host verifies declaration→ctx crossing only — never provider internals (§0 counterfactual; behavior lives in cases 4-9 above). |
+| **Procedural skills (candidates #1/#2/#11)** | PR #73, `48aa25a` — released in `0.12.0-scoped.3` | Core-level `SkillStore` consumes the formerly dead `layout.skillsDir`; upstream `registerSkillTool` reused directly (its tool file has no `AGENT_ROOT`); the forced edit is lazy `resolveAgentRoot()` in `src/store/skill-store.ts` (divergence applied); `hasSkills:true` only when mounted; `listSkills()` handle = rpc equivalent of the inert `/memory-skills`. Design `docs/fork/SKILLS-WIRING-DESIGN.md`, tests `tests/scoped/skills.test.ts` (4 cases). Host dep-bump deliberately deferred (host-side step 7, separate repo). |
 
 Official npm state (verified 2026-11-30 against registry.npmjs.org):
 `latest = 0.12.0-scoped.2`, `next = 0.12.0-scoped.2`.
@@ -195,8 +197,8 @@ but it is not scheduled; "延后" means an external prerequisite is missing;
 
 | # | Verdict | Basis / next step |
 | --- | --- | --- |
-| 1 | **接线完成 2026-11-30（PR 见 merge commit）** — 设计稿 `SKILLS-WIRING-DESIGN.md`。原"延后"判错在把"宿主尚未调用"当 blocker（已被 2026-11-26 裁决明确否定）。forced 面只有 `AGENT_ROOT` import-time env（skill-store.ts:23 → paths.ts:5），改成 constructor 内 lazy `resolveAgentRoot()`（divergence flip applied）；`layout.skillsDir` 本已存在但零消费者（死字段），现由 core-level `SkillStore` 消费，`registerSkillTool` 整链 import-safe 后直接复用上游，不写新 wrapper。测试 `tests/scoped/skills.test.ts` 4 例：租户根、CRUD roundtrip、两租户隔离、import-time env 安全。 |
-| 2 | **接线完成 2026-11-30（随 #1）** — 租户 `skillsDir` 即 discovery 根；`ensureDiscoveredRoots` 是启动迁移语义，租户根宿主计算故为 no-op（#20 不做不变）；`hasSkills:true` 仅在 tool 实际挂载时声明，消除死配置键。 |
+| 1 | **已发布 `0.12.0-scoped.3`（PR #73）** — 设计稿 `SKILLS-WIRING-DESIGN.md`。原"延后"判错在把"宿主尚未调用"当 blocker（已被 2026-11-26 裁决明确否定）。forced 面只有 `AGENT_ROOT` import-time env（skill-store.ts:23 → paths.ts:5），改成 constructor 内 lazy `resolveAgentRoot()`（divergence flip applied）；`layout.skillsDir` 本已存在但零消费者（死字段），现由 core-level `SkillStore` 消费，`registerSkillTool` 整链 import-safe 后直接复用上游，不写新 wrapper。测试 `tests/scoped/skills.test.ts` 4 例：租户根、CRUD roundtrip、两租户隔离、import-time env 安全。 |
+| 2 | **已发布 `0.12.0-scoped.3`（随 #1）** — 租户 `skillsDir` 即 discovery 根；`ensureDiscoveredRoots` 是启动迁移语义，租户根宿主计算故为 no-op（#20 不做不变）；`hasSkills:true` 仅在 tool 实际挂载时声明，消除死配置键。 |
 | 3 | **DONE 2026-11-25** (current-session slice) | `src/scoped/session-search.ts`: forks only the tool wrapper (upstream's imports `AGENT_ROOT` at import time — forced), reuses `searchSessions`/`getIndexedMessageCount`/`indexCurrentSession`; indexes the **current** session via `turn_end` + `session_shutdown`. Tool wording pinned to current-session scope (§4.2, test 10). `tuning.sessionSearch` opt-out (default on; agent-chat never passes tuning). Cross-tenant history still needs the host history port (§9 follow-up) — that is the remaining half of the old "per-scope session source" verdict. **Design: `docs/fork/SESSION-SEARCH-DESIGN.md`**, tests `tests/scoped/session-search.test.ts` (11 cases) |
 | 4 | 延后 | Depends on #3; the whole index chain must use the same per-scope session source. |
 | 5 | **DONE 2026-11-22** | `src/scoped/correction.ts`: `isCorrection` (pure, reused) + injected `complete` via `runMemoryOps`; failure-memory capture; no subprocess/project/UI. De-duplication via `BackgroundGate` shared with review/flush — all three use one slot. |
@@ -205,7 +207,7 @@ but it is not scheduled; "延后" means an external prerequisite is missing;
 | 8 | **DONE 2026-11-23** (PR #21 D1/R8 + PR #22 #8) | **What it buys:** a short list of user-pinned rules injected into **every** request and marked as the user's own directive, so it holds without being asked. Nothing else in the tenant can do that: `MEMORY.md` is recalled only if the model chooses to search (fatal for prohibitions), auto-retrieval labels results "context, not instructions" and demotes them (`policy.ts:52-54`), and review/flush summarise after the fact. Measured: the retrieval router is English-only, so `我们之前是怎么处理 migrations 的` and 5/5 similar Chinese prompts do **not** trigger it — the automatic channel is effectively off for a Chinese-language host. **Scope:** point `StandingInstructions` at the file beside `USER.md` (`profileDir`, scope fallback) and render it from `promptSection()`; prompt only, no agent-authored writes (row #9 stays 不做). **Design: `docs/fork/P5-STANDING-DESIGN.md`** (2026-11-23), whose §0 states the feature, the gap, the benefit and the cost before any implementation detail. Three findings change the shape: `layout.standingFile` is a bare name and must be absolute; pins are **user-level**, beside `USER.md` (the first draft's scope-level answer was circular and was reversed at review); and the slice must first fix D1 — the section being injected twice on the host path. |
 | 9 | 不做 | `registerCommand` is a no-op in rpc mode; if #8 lands, authoring belongs to a host/user-side surface, not an agent tool. |
 | 10 | 不做 | The host can read memory files or use existing search; a TUI command has no rpc value. |
-| 11 | **接线完成 2026-11-30（随 #1）** — `/memory-skills` 走 `registerCommand` 在 rpc 下 inert，改为 handle 方法 `listSkills()`（rpc 等价面，同 #9 的 handle 路线）；测试覆盖两租户隔离。 |
+| 11 | **已发布 `0.12.0-scoped.3`（随 #1）** — `/memory-skills` 走 `registerCommand` 在 rpc 下 inert，改为 handle 方法 `listSkills()`（rpc 等价面，同 #9 的 handle 路线）；测试覆盖两租户隔离。 |
 | 12 | 已发布 `0.11.0-scoped.10` | Fork side landed: `src/scoped/compaction.ts` (runScopedCompaction — memory+failure only, within-goal free noop, skipped/deferred semantics), `handle.compact()` in `entry.ts`, gate hoisted to `openWithRoots` (review/flush/correction share it), provider maps `compact()` to the host `MaintenanceResult` shape + declares `capabilities.memoryCompaction`. Design record: `docs/fork/MEMORY-COMPACT-DESIGN.md`. Host port landed: agent-chat `记忆维护动作端口设计稿.md` PR #30 (methods + C6 warnings + runMemoryMaintenance + 8-case wiring test). Tests: `tests/scoped/compaction.test.ts` (10 cases; case 5 pins the overflow-grace loop under `memoryMode: legacy-inject`). |
 | 13 | 不做 | Onboarding belongs to the host/product; the command is inert in rpc. |
 | 14 | 不做 | Depends on the already-excluded #7. |
@@ -237,8 +239,8 @@ cleanup flipped 2026-11-30 to 不做: a seam test proved the upstream predicate
 (`NOT EXISTS(session_files)` + content LIKE wrapper at start) matches an ordinary
 host-supplied user message on the tenant mirror, so wiring it would delete real
 conversations — a data-loss defect, not a noop (row #4's cell carries the locators).
-The remaining 延后 rows are #4 (`session_files` only; ephemeral moved to 不做);
-#1/#2/#11 shipped 2026-11-30 and #16 moved to 不做 on the provider-swap gate. #12 and #18 left the 延后 set when they shipped in
+The remaining 延后 rows are #4 (`session_files` only; ephemeral moved to 不做).
+#1/#2/#11 shipped in `0.12.0-scoped.3` (PR #73) and #16 moved to 不做 on the provider-swap gate. #12 and #18 left the 延后 set when they shipped in
 `0.11.0-scoped.10`. #8 landed
 in two PRs per the design's §9 split:
 **PR #21** fixed D1 (the section was injected twice on the agent-chat path) and
