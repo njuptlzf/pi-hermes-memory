@@ -174,6 +174,11 @@ function createTenantCore(options: ScopedHermesOptions, roots: ScopedRoots): Ten
   dbManager.setOpenGuard(() => {
     if (core.dbClosed) throw new Error(DATABASE_CLOSED_MESSAGE);
   });
+  // Host config knob, forwarded before the first getDb (upstream src/index.ts:134
+  // precedent): quickCheckOnOpen gates the post-open PRAGMA quick_check integrity
+  // scan. Unfolded it stays the upstream default (true); reading it here is what
+  // keeps `config.quickCheckOnOpen: false` from being a dead key.
+  dbManager.setQuickCheckOnOpen(config.quickCheckOnOpen !== false);
 
   // Seed the mirror from Markdown on tenant creation. New tenants start empty
   // and cost two indexed reads; tenants created by an earlier version get
