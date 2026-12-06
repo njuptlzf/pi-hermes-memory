@@ -1105,6 +1105,33 @@
         "skillStore",
         "skillsDir"
       ]
+    },
+    {
+      "path": "docs/fork/P7-FLUSH-KNOBS-DESIGN.md",
+      "status": "applied",
+      "surface": "fork documentation",
+      "change": "Design record for the flush-knobs slice (backlog #25): re-adjudication of P4 §4.4's superseded non-goal — three unread config fields in review-flush.ts (flushOnShutdown gate replacement, flushMinTurns over the existing userMessages counter, independent flushRecentMessages budget); flushOnCompact/flushCompactTimeoutMs recorded as legitimate inert-event exclusions; zero upstream-file changes.",
+      "reason": "Design record is the implementation contract per UPSTREAM-MAPPING.md §3.2; every new fork-owned file needs a registration.",
+      "risk": "add",
+      "anchors": [
+        "P7-FLUSH-KNOBS-DESIGN.md",
+        "flushOnShutdown",
+        "flushMinTurns",
+        "flushRecentMessages"
+      ]
+    },
+    {
+      "path": "docs/fork/CHANGE-NOTE-SCOPED-SWITCHES.md",
+      "status": "applied",
+      "surface": "fork documentation",
+      "change": "Change note for the merged PR #77 switch-honoring fix (config.skillsEnabled gate in entry.ts, config.quickCheckOnOpen forwarding in tenant-core.ts): F1→F3 narrative, impact sites with post-fix line numbers, host-visible consequences, landed-but-unreleased status.",
+      "reason": "Fork-owned file under docs/fork/; the delta gate covers every new file regardless of type.",
+      "risk": "add",
+      "anchors": [
+        "CHANGE-NOTE-SCOPED-SWITCHES.md",
+        "skillsEnabled",
+        "quickCheckOnOpen"
+      ]
     }
   ]
 }
