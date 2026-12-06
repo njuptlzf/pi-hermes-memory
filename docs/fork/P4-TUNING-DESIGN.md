@@ -228,6 +228,10 @@ With the above, these become live:
 already runs at most once, only when `turnsSinceReview > 0` (no new turns since
 the last review), and only when `reviewEnabled` is not false. Wiring them would
 add knobs with no observed need; noted as a non-goal rather than a silent gap.
+**SUPERSEDED 2026-12-06** by `P7-FLUSH-KNOBS-DESIGN.md`: the "no observed need"
+ground is the blocker shape the 2026-11-26 ruling rejects, and the #24 config
+audit showed the fields arrive via `foldConfig` unread — plus the `reviewEnabled`
+gate named here does not exist upstream for flush (§1 of the P7 record).
 
 **Default-value decision for `reviewRecentMessages` (explicit):** scoped
 currently uses `options.recentMessages ?? 20`; upstream's
