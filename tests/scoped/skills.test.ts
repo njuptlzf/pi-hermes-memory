@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { DatabaseManager } from "../../src/store/db.js";
 import { openScopedHermesMemory, type ScopedHermesHandle } from "../../src/scoped/entry.js";
 
 /**
@@ -82,6 +83,68 @@ describe("#1/#2/#11 — tenant-scoped procedural skills", () => {
     } finally {
       if (before === undefined) delete process.env.PI_CODING_AGENT_DIR;
       else process.env.PI_CODING_AGENT_DIR = before;
+    }
+  });
+
+  it("5 — config.skillsEnabled is honored: no tool mount, no prompt claim", async () => {
+    // Upstream gates three surfaces on this switch (index.ts:309/345,
+    // prompt-context.ts:19). The scoped mount read it never — a dead config
+    // key, the exact defect class SKILLS-WIRING-DESIGN.md §Scenario names.
+    // foldConfig (tenant-core.ts) spreads options.config, so the value DOES
+    // reach the tenant; only the mount/declare sites ignored it.
+    const { createFakePi } = await import("./tools.js");
+
+    const on = openTenant(tempRoot("switch-on"));
+    const fakeOn = createFakePi();
+    on.mount(fakeOn.pi);
+    assert.ok(fakeOn.tools.has("skill_manage"), "default tenant mounts the skill tool");
+    assert.match(await on.promptSection(), /Procedural skills are managed through the skill tools/);
+
+    const off = openScopedHermesMemory({
+      storageRoot: tempRoot("switch-off"),
+      // The switch arrives through options.config, which foldConfig spreads
+      // into the tenant config (Chain A) — the mount sites must now read it.
+      config: { skillsEnabled: false },
+    });
+    handles.push(off);
+    const fakeOff = createFakePi();
+    off.mount(fakeOff.pi);
+    assert.ok(!fakeOff.tools.has("skill_manage"), "skillsEnabled:false must not mount skill_manage");
+    const section = await off.promptSection();
+    assert.ok(
+      !section.includes("Procedural skills are managed through the skill tools"),
+      "policy must not promise skill tools the mount skipped (prompt and mount read one value)",
+    );
+    // The store itself stays functional (upstream parity: SkillStore is built
+    // unconditionally; only registration is gated) — a host may still read
+    // skills it authored while the switch was on.
+    assert.equal(typeof off.listSkills, "function");
+  });
+
+  it("6 — config.quickCheckOnOpen reaches the tenant's DatabaseManager", async () => {
+    // Upstream wires the knob at index.ts:134 (setQuickCheckOnOpen before the
+    // first getDb). The scoped core constructed DatabaseManager and never
+    // forwarded the folded config, so a host asking to skip the post-open
+    // integrity scan silently kept it on (AGENTS.md: a switch nobody reads).
+    const calls: Array<boolean> = [];
+    const original = DatabaseManager.prototype.setQuickCheckOnOpen;
+    DatabaseManager.prototype.setQuickCheckOnOpen = function (this: DatabaseManager, enabled: boolean) {
+      calls.push(enabled);
+      return original.call(this, enabled);
+    };
+    try {
+      const handle = openScopedHermesMemory({
+        storageRoot: tempRoot("quickcheck"),
+        config: { quickCheckOnOpen: false },
+      });
+      handles.push(handle);
+      await handle.ready; // the mirror seeds on ready: the DB is open by now
+      assert.ok(
+        calls.includes(false),
+        "open must forward config.quickCheckOnOpen=false before the first getDb",
+      );
+    } finally {
+      DatabaseManager.prototype.setQuickCheckOnOpen = original;
     }
   });
 });

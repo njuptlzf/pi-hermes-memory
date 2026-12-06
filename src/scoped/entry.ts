@@ -271,6 +271,12 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
   // Default on; the only off path is an explicit `false` from a direct user
   // (the agent-chat host never passes tuning).
   const sessionSearchEnabled = tuning?.sessionSearch !== false;
+  // Procedural skills (backlog #1/#2, SKILLS-WIRING-DESIGN.md): upstream gates
+  // the tool + prompt on config.skillsEnabled (src/index.ts:345,
+  // prompt-context.ts:19). One value here feeds both the mount and the
+  // hasSkills declaration below, so prompt and mount can never diverge (same
+  // shape as sessionSearchEnabled). Default on; only an explicit `false` off.
+  const skillsEnabled = config.skillsEnabled !== false;
 
   let disposed = false;
   let mounted = false;
@@ -352,7 +358,7 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       hasAutoRetrieval: options.autoRetrieve !== false && options.injectPrompt !== false,
       hasSessionSearch: sessionSearchEnabled,
       // Only true when the tool is really mounted — same rule as the flags above.
-      hasSkills: true,
+      hasSkills: skillsEnabled,
       hasProjectStore: false,
       hasSharedProfile: profileStore !== null,
     });
@@ -425,7 +431,9 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       // Procedural skills (backlog #1/#2): upstream's registerSkillTool is
       // import-safe since the store's AGENT_ROOT became lazy; all dirs are
       // injected from layout, so no host-global skill path is touched.
-      registerSkillTool(observedPi, skillStore);
+      // Gated by config.skillsEnabled exactly as upstream gates index.ts:345;
+      // the same value drives hasSkills in promptSection() above.
+      if (skillsEnabled) registerSkillTool(observedPi, skillStore);
       // session_search + live indexing of the current session
       // (SESSION-SEARCH-DESIGN.md §4.2): the tool registers through the
       // metrics Proxy like the others; the index listeners attach to the raw
