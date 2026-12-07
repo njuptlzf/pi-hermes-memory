@@ -1,8 +1,8 @@
 # Flush knobs wiring design — backlog #25 (re-adjudication of P4 §4.4)
 
 > Fork-owned file. Design record per `UPSTREAM-MAPPING.md` §3.2 — an executable
-> contract, not a sketch. Status: **implemented** (2026-12-07; PR pending — see
-> `TASKS.md` #25 for the merge hash). This record
+> contract, not a sketch. Status: **implemented and released** — PR #79
+> (`d13d546`), shipped in `0.12.0-scoped.4`. This record
 > supersedes the `flushMinTurns`/`flushRecentMessages` non-goal note in
 > `P4-TUNING-DESIGN.md` §4.4 and closes the pending re-verdict recorded in
 > `TASKS.md` row #24 (config-switch honoring audit, 2026-12-06).
@@ -191,4 +191,6 @@ completion and it is not a review (upstream's two-switch semantics).
 
 Gates: `npm run check` clean; `npm run upstream:check:ci` → registered 96,
 unregistered 0 (no `divergences.json` row needed — zero upstream files touched,
-consistent with §3).
+consistent with §3). Full suite 82/82 files; CI (Lint / Type Check / Tests /
+Min Supported SDK / Fork delta) green on PR #79. Released as
+`0.12.0-scoped.4` (tag `v0.12.0-scoped.4`, `latest` and `next` both promoted).
