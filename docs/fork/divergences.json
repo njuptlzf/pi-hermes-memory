@@ -1132,6 +1132,420 @@
         "skillsEnabled",
         "quickCheckOnOpen"
       ]
+    },
+    {
+      "path": "docs/fork/capability/CAP-00-TEMPLATE.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-01-memory-write-tools.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-02-memory-search.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-03-session-search.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-04-skill-manage.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-05-tool-result-renderer.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-06-manual-consolidate.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-07-memory-insights-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-08-memory-skills-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-09-memory-interview-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-10-switch-project-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-11-learn-memory-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-12-sync-markdown-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-13-preview-context-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-14-memory-pin-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-15-index-sessions-command.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-16-auto-consolidation.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-17-background-review.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-18-session-flush.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-19-correction-detection.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-20-session-backfill.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-21-live-session-index.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-22-extended-memory-store.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-23-fts5-mirror.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-24-auto-retrieval.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-25-secret-scanning.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-26-failure-injection.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-27-recovery-maintenance.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-28-session-retention.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-29-session-files-metadata.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-30-ephemeral-prune.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-31-completion-contract.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-32-history-port.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-33-tuning-passthrough.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-34-standing-instructions.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-35-shared-profile.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-36-project-axis.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-37-prompt-modes.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-38-tenant-pool.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-39-compaction-port.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-40-history-reindex-port.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-41-data-retention-policy.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-42-observability.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-43-skill-discovery.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-44-startup-migration.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/CAPABILITY-INDEX.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
+      "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
     }
   ]
 }
