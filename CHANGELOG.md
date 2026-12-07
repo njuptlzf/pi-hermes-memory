@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0-scoped.4] - 2026-12-07
+
+Fork release carrying the flush-family config wiring (backlog #25, design `docs/fork/P7-FLUSH-KNOBS-DESIGN.md`, implementation PR #79) and the config-switch honoring fix from the #24 audit (PR #77). Published as `@njuptlzf/pi-hermes-memory`.
+
+### Fixed
+- **`skillsEnabled` and `quickCheckOnOpen` are honored (PR #77, `11113a9`)**: the procedural-skills slice (#73) killed the dead `hasSkills` declaration but left `config.skillsEnabled` itself unread — the mount registered `skill_manage` unconditionally and hardcoded `hasSkills: true` (upstream gates three sites: `index.ts:309/345`, `prompt-context.ts:19`). One `skillsEnabled` variable in `entry.ts` now gates both the mount and the flag, so prompt and mount can never diverge; `tenant-core.ts` forwards `setQuickCheckOnOpen(config.quickCheckOnOpen !== false)` before the first `getDb`, which hosts previously could not reach (upstream forwards at `index.ts:134`). Tests `skills.test.ts` cases 5–6 (case 5 fails pre-fix; default path stays on).
+- **Shutdown flush is gated by `flushOnShutdown`, not `reviewEnabled` (PR #79)**: the scoped shutdown path checked `config.reviewEnabled`, which upstream never does — `reviewEnabled` is consumed only by background review (`background-review.ts:201`), flush by `flushOnShutdown` (`session-flush.ts:285`). A host disabling *periodic* review silently also lost the *final* save. Site: `src/scoped/review-flush.ts:183`.
+
+### Added
+- **`flushMinTurns` and `flushRecentMessages` are read (backlog #25, PR #79)**: both reached the tenant through `foldConfig` and nothing under `src/scoped/` read them. The shutdown threshold is now `userMessages < config.flushMinTurns` (upstream's cumulative session length, `session-flush.ts:170`) instead of the review-recency shortcut, and the flush reads its own `flushRecentMessages` budget (option → config → 0) instead of sharing review's — upstream keeps the two separate. `ScopedReviewFlushOptions.flushRecentMessages` is the additive override. Tests: 4 new cases in `tests/scoped/review-flush.test.ts` plus a strengthened `tuning.test.ts` case that had been passing for the wrong reason.
+
+### Changed
+- **Two documented behavior changes from honoring the flush family**: (R1) short sessions stop flushing — a 1-turn session flushed before, and with upstream's default `flushMinTurns=6` it no longer does; hosts wanting the old behavior pass `config: {flushMinTurns: 1}`. (R2) `reviewEnabled:false` now keeps the shutdown flush; "no background writes whatsoever" composes as `{reviewEnabled:false, flushOnShutdown:false}`. Both are the upstream semantic, recorded in `P7-FLUSH-KNOBS-DESIGN.md` §4.
+- No upstream file changed, so no `divergences.json` row (fork-delta gate: registered 96 / unregistered 0). No host-side contract change: the fields ride `MemoryConfig` through `options.config`; promoting any of them to the provider port is a separate policy decision per `WIRING-CONTRACT.md`.
+
 ## [0.12.0-scoped.3] - 2026-12-06
 
 Fork release carrying the per-tenant procedural-skills wiring (design `docs/fork/SKILLS-WIRING-DESIGN.md`, implementation PR #73). Published as `@njuptlzf/pi-hermes-memory`.
