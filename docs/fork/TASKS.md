@@ -49,9 +49,9 @@ release checklist (`docs/PUBLISHING.md`), not as separate archaeology.
 | **Procedural skills (candidates #1/#2/#11)** | PR #73, `48aa25a` — released in `0.12.0-scoped.3` | Core-level `SkillStore` consumes the formerly dead `layout.skillsDir`; upstream `registerSkillTool` reused directly (its tool file has no `AGENT_ROOT`); the forced edit is lazy `resolveAgentRoot()` in `src/store/skill-store.ts` (divergence applied); `hasSkills:true` only when mounted; `listSkills()` handle = rpc equivalent of the inert `/memory-skills`. Design `docs/fork/SKILLS-WIRING-DESIGN.md`, tests `tests/scoped/skills.test.ts` (4 cases). Host dep-bump deliberately deferred (host-side step 7, separate repo). |
 | **Switch-honoring fix: `skillsEnabled` + `quickCheckOnOpen`** | pending release (post-`0.12.0-scoped.3`) | The #73 slice killed the dead `hasSkills` declaration but left `config.skillsEnabled` itself unread — the scoped mount registered `skill_manage` unconditionally and hardcoded `hasSkills: true` (upstream gates three sites: `index.ts:309/345`, `prompt-context.ts:19`). `config.quickCheckOnOpen` likewise never reached the core's `DatabaseManager` (upstream forwards at `index.ts:134`; the scoped core constructed it and never set it, so hosts could not skip the post-open integrity scan). Fix: one `skillsEnabled` variable in `entry.ts` gates both the mount and the flag (same shape as `sessionSearchEnabled`, prompt/mount can never diverge); `tenant-core.ts` forwards `setQuickCheckOnOpen(config.quickCheckOnOpen !== false)` before the first `getDb`. Tests: `skills.test.ts` cases 5–6 (case 5 fails pre-fix; default path stays on; `listSkills()` stays functional — parity with upstream, which builds the store unconditionally and gates only registration). |
 
-Official npm state (verified 2026-12-06 against registry.npmjs.org):
-`latest = 0.12.0-scoped.3`, `next = 0.12.0-scoped.3`.
-Both tags were advanced to `.2` by hand after the release (same as `.8`/`.9`); published prereleases may
+Official npm state (verified 2026-12-07 against registry.npmjs.org):
+`latest = 0.12.0-scoped.4`, `next = 0.12.0-scoped.4`.
+Both tags were advanced to `.3` by hand after the previous release (same as `.8`/`.9`); published prereleases may
 be moved with `npm dist-tag add` even though `publish-scoped.mjs` refuses to
 *publish* a prerelease directly under `latest`. Future releases keep using
 `--tag next`, then promote `latest` explicitly if that build is to become the
