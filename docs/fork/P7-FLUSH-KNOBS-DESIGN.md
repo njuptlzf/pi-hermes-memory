@@ -1,7 +1,8 @@
 # Flush knobs wiring design — backlog #25 (re-adjudication of P4 §4.4)
 
 > Fork-owned file. Design record per `UPSTREAM-MAPPING.md` §3.2 — an executable
-> contract, not a sketch. Status: **designed, not implemented**. This record
+> contract, not a sketch. Status: **implemented** (2026-12-07; PR pending — see
+> `TASKS.md` #25 for the merge hash). This record
 > supersedes the `flushMinTurns`/`flushRecentMessages` non-goal note in
 > `P4-TUNING-DESIGN.md` §4.4 and closes the pending re-verdict recorded in
 > `TASKS.md` row #24 (config-switch honoring audit, 2026-12-06).
@@ -157,3 +158,37 @@ Targeted: `npx tsx --test tests/scoped/review-flush.test.ts` (existing + new
 cases 7-10); `npm run check`; docs-sync (untouched anchors); full suite +
 fork-delta gate before merge, per AGENTS.md. Release: rides the next
 `0.12.0-scoped.N` like every fork slice.
+
+## 6. As implemented (2026-12-07)
+
+All three sites landed exactly as §2 specified, in `src/scoped/review-flush.ts`:
+
+| Site | Before | After |
+| --- | --- | --- |
+| `:183` shutdown gate | `config.reviewEnabled === false` | `config.flushOnShutdown === false` |
+| `:184` shutdown threshold | `turnsSinceReview === 0` | `userMessages < config.flushMinTurns` |
+| `:192` shutdown budget | `conversationParts(ctx, recentMessages)` | `conversationParts(ctx, flushRecentMessages)` |
+
+`flushRecentMessages` resolves option → config → 0, and the
+`ScopedReviewFlushOptions.flushRecentMessages` field was added (§2.3). Review's
+`recentMessages` and its `reviewEnabled` gate are untouched — matching
+upstream's consumption set.
+
+Tests: `tests/scoped/review-flush.test.ts` — two existing cases now pass
+`config.flushMinTurns: 1` explicitly (they test the one-turn path), plus four
+new cases in a `scoped flush knobs (#25)` suite: `flushOnShutdown:false`
+suppresses flush but keeps review; `reviewEnabled:false` keeps the flush;
+`flushMinTurns` bars below and fires at the bar; flush budget independent of
+`reviewRecentMessages: 2` (all four turns reach the prompt). 11/11 green.
+
+One pre-existing case needed strengthening rather than changing:
+`tests/scoped/tuning.test.ts` "honours reviewEnabled: false" fired five turns
+with zero user messages, so after the fix it would have passed **for the wrong
+reason** (flush barred by `flushMinTurns`, not review suppressed). It now feeds
+one user message with `flushMinTurns: 1` and asserts zero **review** calls, and
+a new sibling case pins the split: `reviewEnabled:false` produces exactly one
+completion and it is not a review (upstream's two-switch semantics).
+
+Gates: `npm run check` clean; `npm run upstream:check:ci` → registered 96,
+unregistered 0 (no `divergences.json` row needed — zero upstream files touched,
+consistent with §3).

@@ -4,8 +4,10 @@
  *
  * Mirrors the full entry's behaviour at the boundary the host can support, and
  * depends on the same source of truth: thresholds are READ from `MemoryConfig`
- * (`nudgeInterval`, `nudgeToolCalls`, `reviewRecentMessages`, `reviewEnabled`)
- * rather than copied as literals. See `docs/fork/P4-TUNING-DESIGN.md`.
+ * (`nudgeInterval`, `nudgeToolCalls`, `reviewRecentMessages`, `reviewEnabled`,
+ * `flushOnShutdown`, `flushMinTurns`, `flushRecentMessages`) rather than copied
+ * as literals. See `docs/fork/P4-TUNING-DESIGN.md` and, for the flush family,
+ * `docs/fork/P7-FLUSH-KNOBS-DESIGN.md`.
  *
  * Counting differs from the old scoped code on purpose: it counts `turn_end`
  * (assistant turns, including tool loops) like upstream, not user messages.
@@ -77,6 +79,12 @@ export interface ScopedReviewFlushOptions {
   /** Overrides `config.reviewRecentMessages` (0 = all messages, as upstream). */
   readonly recentMessages?: number;
   /**
+   * Overrides `config.flushRecentMessages` — the shutdown flush has its own
+   * budget upstream (`session-flush.ts:170`), separate from review's.
+   * 0 = the whole branch, as upstream.
+   */
+  readonly flushRecentMessages?: number;
+  /**
    * Shared with correction detection so a review and a correction never call
    * `runMemoryOps` concurrently on the same store. A standalone caller gets a
    * private gate and keeps the previous in-flight behaviour.
@@ -117,6 +125,7 @@ export function setupScopedReviewFlush(pi: ExtensionAPI, options: ScopedReviewFl
   const nudgeInterval = Math.max(1, options.reviewEveryTurns ?? config.nudgeInterval);
   const nudgeToolCalls = Math.max(1, options.nudgeToolCalls ?? config.nudgeToolCalls);
   const recentMessages = options.recentMessages ?? config.reviewRecentMessages ?? 0;
+  const flushRecentMessages = options.flushRecentMessages ?? config.flushRecentMessages ?? 0;
   const nudgeMode: NudgeMode = options.nudgeMode ?? "either";
   const minUserTurns = Math.max(0, options.minUserTurnsBeforeReview ?? 3);
   const gate = options.gate ?? createBackgroundGate();
@@ -180,12 +189,17 @@ export function setupScopedReviewFlush(pi: ExtensionAPI, options: ScopedReviewFl
   pi.on("session_shutdown", async (_event, ctx) => {
     if (flushed) return;
     flushed = true;
-    if (config.reviewEnabled === false) return;
-    if (turnsSinceReview === 0) return; // nothing new since the last review
+    // Upstream gates the shutdown flush on `flushOnShutdown`, never on
+    // `reviewEnabled` (`session-flush.ts:285`). Gating on review here made
+    // "stop the periodic writes" also kill the last-chance save — unforced drift.
+    if (config.flushOnShutdown === false) return;
+    // Upstream's cumulative-length threshold (`session-flush.ts:170`), not the
+    // review-recency shortcut: flush fires even right after a review.
+    if (userMessages < config.flushMinTurns) return;
     // Do not start a flush while a correction/review still holds the slot.
     // Flush is best-effort, so skipping beats a concurrent write at teardown.
     if (!gate.tryStart()) return;
-    const parts = conversationParts(ctx, recentMessages);
+    const parts = conversationParts(ctx, flushRecentMessages);
     if (!parts || parts.length === 0) {
       gate.finish();
       return;

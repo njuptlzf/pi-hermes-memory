@@ -87,17 +87,48 @@ describe("P4: thresholds are read from config, not restated", () => {
 
   it("honours reviewEnabled: false", async () => {
     const { pi, handlers } = mount();
-    let called = 0;
-    const complete: MemoryCompletion = async () => { called++; return { text: "{}", ok: true }; };
+    let reviews = 0;
+    const complete: MemoryCompletion = async (req) => {
+      if (/review/i.test(req.systemPrompt)) reviews++;
+      return { text: "{}", ok: true };
+    };
+    // `flushMinTurns: 1` + one user message so the shutdown path is genuinely
+    // eligible: the assertion then isolates `reviewEnabled` from "flush happened
+    // to be barred by the turn threshold", which would pass for the wrong reason.
     setupScopedReviewFlush(pi, {
-      store: tempStore(), complete, config: cfg({ reviewEnabled: false, nudgeInterval: 1 }),
-      nudgeMode: "turn", minUserTurnsBeforeReview: 0,
+      store: tempStore(),
+      complete,
+      config: cfg({ reviewEnabled: false, nudgeInterval: 1, flushMinTurns: 1 }),
+      nudgeMode: "turn",
+      minUserTurnsBeforeReview: 0,
     });
 
-    await feed(handlers, 0, 5);
+    await feed(handlers, 1, 5); // 5 assistant turns, all review-eligible
     await handlers.get("session_shutdown")!({}, ctx);
 
-    assert.equal(called, 0, "a switch the host sets must actually stop the work");
+    assert.equal(reviews, 0, "a switch the host sets must actually stop the review work");
+  });
+
+  it("reviewEnabled:false stops review only — flush has its own switch (#25)", async () => {
+    const { pi, handlers } = mount();
+    const store = tempStore();
+    const prompts: string[] = [];
+    const complete: MemoryCompletion = async (req) => { prompts.push(req.systemPrompt); return { text: "{}", ok: true }; };
+    setupScopedReviewFlush(pi, {
+      store,
+      complete,
+      config: cfg({ reviewEnabled: false, nudgeInterval: 1, flushMinTurns: 1 }),
+      nudgeMode: "turn",
+      minUserTurnsBeforeReview: 0,
+    });
+
+    await feed(handlers, 1, 5);
+    await handlers.get("session_shutdown")!({}, ctx);
+
+    // Upstream: `reviewEnabled` gates review (`background-review.ts:201`), the
+    // last-chance save is gated by `flushOnShutdown` (`session-flush.ts:285`).
+    assert.equal(prompts.length, 1, "exactly the shutdown flush ran");
+    assert.doesNotMatch(prompts[0]!, /review/i, "and it was not a review");
   });
 
   it("bounds the prompt by config.reviewRecentMessages", async () => {
