@@ -5,6 +5,13 @@ Companion to `docs/fork/UPSTREAM-MAPPING.md` (what the fork is allowed to change
 `docs/fork/F0-BASELINE.md` (the measured baseline) and
 `docs/fork/WIRING-RATIONALE.md` (why capabilities are wired incrementally).
 
+**Capability facts live in [`CAPABILITY-INDEX.md`](CAPABILITY-INDEX.md)** — one
+record per capability under [`capability/`](capability/) covering multi-tenant
+applicability, current fork state, gap, enablement, gained capability and
+implementation chain. This file remains the scheduling tracker; when the two
+disagree about *what the fork does*, the capability record wins and this file is
+corrected in the same PR. When asked "what's next", answer only from this tracker.
+
 Status verified **2026-12-07** on `main` at `d13d546` (fork line graduated from `spike/f0-scoped-entry`).
 Current fork tag: `v0.12.0-scoped.4` (upstream base **0.12.0**, merged PR #61; version
 line reset per AGENTS.md §Releasing). Tenant pool (#23) shipped in `.2` (PR #64,
