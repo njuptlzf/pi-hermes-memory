@@ -271,6 +271,25 @@ question "what does a rule pinned *for this course* even mean?" exposed that
 argument as circular, and upstream's own placement (`STANDING.md` next to
 `USER.md` in `globalDir`) settled it. Deferred and rejected rows are unchanged.
 
+## Upstream sync review — 2026-12-09 (#326, not a release)
+
+`upstream/main` advanced `1588d9e` → `8fc3f1e` with one commit,
+`feat: project selected Pi custom messages as user input (#326)`, **no new
+upstream tag**. Full four-question review: `docs/fork/UPSTREAM-326-REVIEW.md`.
+
+- **Wired capabilities affected**: none broken. `collectMessageParts`,
+  `parseSessionManagerSnapshot`, `indexCurrentSession` all gained **optional**
+  parameters; the fork's 2-arg / 1-arg / 1-arg call sites keep their behavior.
+  `pruneOldSessions` is unchanged, so CAP-29's deferred verdict stands.
+- **Free gains**: schema auto-migration adds `projection` / `custom_type`
+  columns; `indexSessionOnce` index accounting fixed. Neither needs fork code.
+- **New candidate (not wired)**: host-designated custom message types as user
+  input — feasible, policy-shaped, but **no consumer** (agent-chat HEAD
+  `0ea8bd2` has zero `userMessageCustomTypes` / `customType` hits). Recorded as
+  CAP-45 (planned) in `CAPABILITY-INDEX.md`.
+- **No version bump, no divergence baseline re-pin**: the merge drill runs only
+  when upstream tags `v0.12.1`. Re-pin `baseBlob`s then.
+
 ## P3 — CI auto-publish (deferred; lowest priority, after the 22 candidates)
 
 **Decision: deprioritized.** Releases are cut by hand with

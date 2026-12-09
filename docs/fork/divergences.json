@@ -1,7 +1,7 @@
 {
   "$comment": "Fork-delta registry for njuptlzf/pi-hermes-memory (fork of chandra447/pi-hermes-memory). Read by scripts/upstream-divergence.mjs (`npm run upstream:check`). status=planned means we intend to diverge but have not yet; status=applied means we already do — the check fails if an `applied` entry stops diverging (upstream absorbed it, or the change was lost). baseBlob pins the upstream file at the baseline ref so the check can warn when upstream moves under us.",
-  "upstreamBaseline": "v0.12.0",
-  "baselineCommit": "1588d9e3eee3a9210621ea3935b4e0d2dddfdd8b",
+  "upstreamBaseline": "v0.12.0+#326 (untagged 8fc3f1e)",
+  "baselineCommit": "8fc3f1e3d52bee14bc3ca3ac2283cdd2abf65255",
   "entries": [
     {
       "path": "src/paths.ts",
@@ -30,7 +30,7 @@
         "DEFAULT_CONFIG_PATH",
         "loadConfig"
       ],
-      "baseBlob": "13445e3a7f32aec9d5130b746337a4152c046abf"
+      "baseBlob": "e7b8e0c3a91df880bb92d2a739fd9187cf1eb5c3"
     },
     {
       "path": "src/store/atomic-lock-coordinator.ts",
@@ -86,7 +86,7 @@
       "anchors": [
         "export default function"
       ],
-      "baseBlob": "3b3b080aa45f680ced0d94bd92c234713829c231"
+      "baseBlob": "7fa86d1bc47f4900ae1ee0e8c517ca57dd9e846f"
     },
     {
       "path": "src/handlers/index-sessions.ts",
@@ -99,7 +99,7 @@
         "SESSIONS_DIR",
         "AGENT_ROOT"
       ],
-      "baseBlob": "21b7ea13b6bc40adb58328fc5bf536452e8e9bfb"
+      "baseBlob": "2dc40b7f99666bc225d170316e38ceac1741671e"
     },
     {
       "path": "src/tools/session-search-tool.ts",
@@ -112,7 +112,7 @@
         "DEFAULT_SESSIONS_DIR",
         "sessionsDir"
       ],
-      "baseBlob": "85d1008109332173d0c83008379e53ee70fd338f"
+      "baseBlob": "f3b75078348d8aec1d25661eadf01d1c030272a2"
     },
     {
       "path": "src/store/skill-store.ts",
@@ -411,7 +411,7 @@
       "reason": "the fork publishes under a different package name and version line than upstream",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "871c31b63b7f02574f1993ffc453413f26a7eb3a"
+      "baseBlob": "f4bf5d1953a63631ac8afff61524ea31657fb00d"
     },
     {
       "path": "docs/0.3/TASKS.md",
@@ -1544,6 +1544,24 @@
       "surface": "capability record",
       "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
       "reason": "Capability index requires one record per capability so wiring facts have a single entry point; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "docs/fork/UPSTREAM-326-REVIEW.md",
+      "status": "applied",
+      "surface": "post-merge impact review",
+      "change": "Fork-owned review record for upstream #326 after the v0.12.0 base",
+      "reason": "Post-merge review is required before any upstream merge affects the wiring surface; records four-question verdict with file:line evidence",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": ".cbmignore",
+      "status": "applied",
+      "surface": "cbm tool config",
+      "change": "Local index exclude file so cbm does not index scratch/agent state",
+      "reason": "Tooling config required by the codebase-impact-analysis setup gate before re-indexing",
       "anchors": [],
       "baseBlob": null
     }

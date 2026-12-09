@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upstream (not yet released)
+
+- Opt in to user-message projection for named Pi custom types with `userMessageCustomTypes`, including live memory handling and session search (upstream #326, `8fc3f1e`). Absorbed in this merge drill without a fork version bump — no host passes the field yet, so the fork's behavior is unchanged; see `docs/fork/UPSTREAM-326-REVIEW.md`.
+
 ## [0.12.0-scoped.4] - 2026-12-07
 
 Fork release carrying the flush-family config wiring (backlog #25, design `docs/fork/P7-FLUSH-KNOBS-DESIGN.md`, implementation PR #79) and the config-switch honoring fix from the #24 audit (PR #77). Published as `@njuptlzf/pi-hermes-memory`.
