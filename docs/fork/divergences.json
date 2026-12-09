@@ -272,14 +272,16 @@
       "path": "AGENTS.md",
       "status": "applied",
       "surface": "agent guidance",
-      "change": "fork-facing standing guidance: scoped layout, commands, PR/worktree conventions, manual release, security and dated gotchas; no task status",
+      "change": "fork-facing standing guidance: scoped layout, commands, PR/worktree conventions, manual release, security, dated gotchas, and the documentation architecture (one authority + pointers: TASKS owns status, CAP records own implementation detail, the index only routes); no task status",
       "reason": "Upstream AGENTS.md pointed at historical upstream task files; a README-for-agents must not carry a task list that rots",
       "risk": "edit",
       "anchors": [
         "docs/0.2/TASKS.md",
         "Current work",
         "Workflow",
-        "Releases are automated"
+        "Releases are automated",
+        "Documentation architecture",
+        "single source of truth"
       ],
       "baseBlob": "8921629095156a013543c163fc24a02d0d0bcb08"
     },
