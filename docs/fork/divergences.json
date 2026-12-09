@@ -1564,6 +1564,15 @@
       "reason": "Tooling config required by the codebase-impact-analysis setup gate before re-indexing",
       "anchors": [],
       "baseBlob": null
+    },
+    {
+      "path": "docs/fork/capability/CAP-45-custom-message-types.md",
+      "status": "applied",
+      "surface": "capability record",
+      "change": "Fork-owned capability record for planned CAP-45 surfaced by upstream #326",
+      "reason": "Post-merge review rule requires a full CAP record for every surfaced candidate, including planned ones; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
     }
   ]
 }
