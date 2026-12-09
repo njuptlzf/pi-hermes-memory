@@ -92,14 +92,12 @@ upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
 | [CAP-42](capability/CAP-42-observability.md) | observability metrics | wired | applicable | `ctx.onMetric`, `ctx.traceId` |
 | [CAP-43](capability/CAP-43-skill-discovery.md) | skill discovery / migration | **rejected** | not-applicable | — |
 | [CAP-44](capability/CAP-44-startup-migration.md) | startup migration / repair | **rejected** | not-applicable | — |
-| CAP-45 | host-designated custom message types count as user input | **planned** — new from upstream #326 | applicable-with-constraint | needs a host to pass `userMessageCustomTypes` |
+| [CAP-45](capability/CAP-45-custom-message-types.md) | host-designated custom message types count as user input | **planned** — new from upstream #326 | applicable-with-constraint | needs a host to pass `userMessageCustomTypes` |
 
-CAP-45 has no record yet: the post-merge review
-(`UPSTREAM-326-REVIEW.md` §Q3) records the feasibility/worth verdict, the four
-future wiring sites (`review-flush.ts:97`, `correction.ts:101`, `session-search.ts`
-shims, `tenant-core.ts:146`), and the reason it is not wired today (no consumer
-at agent-chat HEAD `0ea8bd2`). Write the full CAP record when the re-open
-condition is met, not before.
+CAP-45 was surfaced by the #326 post-merge review
+(`UPSTREAM-326-REVIEW.md` §Q3). Its record carries the re-open condition and the
+four future wiring sites; the verdict is `planned — blocked by real-consumer
+gate`, not a debt to pay off.
 
 ## Counts
 

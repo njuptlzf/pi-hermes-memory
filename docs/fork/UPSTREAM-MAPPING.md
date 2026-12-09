@@ -137,7 +137,8 @@ were invisible until the record was checked line by line.
 
 ## 4. Upstream update checklist
 
-Run these on every upstream release, in order:
+Run these on **every upstream sync** — a release tag, an untagged `main` advance,
+or a red fork-delta gate (`unregistered` / `moved-upstream` rows after a fetch):
 
 1. `git fetch upstream --tags`
 2. `npm run upstream:check` — read the four categories:
@@ -150,10 +151,20 @@ Run these on every upstream release, in order:
    re-check the anchors listed in §2 (symbol renamed? line moved? constant
    became a parameter upstream — the best outcome, delete our entry).
 4. Merge on a `upstream-merge/<version>` branch, never on `main`.
-5. `npm test` (60 test files) + `npx tsc --noEmit`; a merge that typechecks but
-   drops tests is not a merge.
+5. `npm test` + `npm run check`; a merge that typechecks but drops tests is not a
+   merge.
 6. Re-pin `upstreamBaseline` / `baselineCommit` / every `baseBlob` in
-   `docs/fork/divergences.json`, bump the fork tag.
+   `docs/fork/divergences.json`. If the new upstream commit has **no tag**, record
+   the base honestly as `vX+#<sha> (untagged <sha>)` — do not invent `vX+1`.
+7. **Before bumping the fork tag**, run the full post-merge impact review
+   ([wiring-verdict.md](../skills/memory-wiring-design/wiring-verdict.md)
+   §Post-merge impact review) and sync all three docs in the same PR: `TASKS.md`
+   dated row, `CAPABILITY-INDEX.md` candidate row + full CAP record (including
+   `planned` candidates), and the CAP records of wired capabilities whose call
+   sites changed. A candidate row without a named verdict (wire / planned-blocked
+   / not-applicable) is a defect — it creates a phantom todo.
+8. Bump the fork tag **only on a real upstream release**; an untagged merge keeps
+   the current `-scoped.N` (see AGENTS.md §Releasing).
 
 ## 5. Why this gate is blocking (the delta from mcp-adapter)
 

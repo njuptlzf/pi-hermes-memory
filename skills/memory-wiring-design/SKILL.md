@@ -22,10 +22,15 @@ verdict — it produces `docs/fork/<TOPIC>-DESIGN.md` using
 - Explaining what a capability adds, with concrete before/after scenarios.
 - Deciding how to enable a wired capability in the fork (config knobs).
 - Re-checking a backlog verdict after its prerequisites landed.
-- **After every upstream merge/sync** — run the post-merge impact review
+- **After every upstream sync — including an untagged `main` advance or a red
+  fork-delta gate, not just a release** — run the post-merge impact review
   ([wiring-verdict.md](wiring-verdict.md) §Post-merge impact review): wired
-  capabilities affected? what improved? newly wireable / new candidates? update
-  `docs/fork/TASKS.md` and only then bump the version (`<new-base>-scoped.1`).
+  capabilities affected? what improved? newly wireable / new candidates? Then
+  sync **all three** docs in the same PR — `TASKS.md` (dated row),
+  `CAPABILITY-INDEX.md` (candidate row with a verdict + full CAP record), and the
+  CAP records of changed wired capabilities. Only then bump the version, and
+  only on a real upstream release (`<new-base>-scoped.1`). A red gate is the
+  upstream-ahead trigger, not a reason to register 13 phantom divergences.
 
 ## Four questions — answer all with code evidence
 

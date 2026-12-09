@@ -96,18 +96,25 @@ Three historic false-verdict patterns:
   facts (thresholds, file paths, provider names) out of protocol and core. The
   product/fixture owns product facts.
 
-## Post-merge impact review (after every upstream sync)
+## Post-merge impact review (after EVERY upstream sync)
 
 The merge drill (`UPSTREAM-MAPPING.md` §4) lands the code; it does not answer the
-wiring questions. After every merge of an upstream release, run this review on the
-merge branch before the release bump — and record it as a dated sync row in
-`docs/fork/TASKS.md`. The sync is done when the row exists, not when CI is green.
+wiring questions. Run this review **after every upstream sync — a release tag, an
+untagged `main` advance, or a plain `git fetch` that turns the fork-delta gate red
+with `unregistered` / `moved-upstream` rows**. A red gate is the upstream-ahead
+signal, not a fork-drift alarm: it means this review (and usually the drill) is
+due. Do it on the merge branch before the release bump. The sync is done when the
+dated TASKS row **and** the index update (step 4) both exist — not when CI is green.
 
 1. **Wired capabilities — affected?** Diff the upstream range for engine files
    (`git diff --name-status <old-base>..<new-base> -- src/ tests/`), then trace
    each changed symbol INTO the fork's wired call chains with the inbound graph
    (not grep intuition). State per capability: unaffected / improved / broken,
-   with `file:line` evidence plus the full-suite result.
+   with `file:line` evidence plus the full-suite result. A changed **signature**
+   is the mandatory check: an added optional parameter is compatible only if
+   every fork call site keeps its old arity, and "the code path runs" is never
+   evidence that the new behavior is on (the #326 custom-message projection stays
+   off because no caller passes a non-empty type list).
 2. **What improved?** An upstream fix is free quality for every wired capability
    riding the same engine path. Name the user-visible before/after (which input
    shape failed before, what works now) — it belongs in the release CHANGELOG and
@@ -115,15 +122,35 @@ merge branch before the release bump — and record it as a dated sync row in
 3. **Newly wireable? Any new candidates?** Two checks: (a) re-run the stale-verdict
    pass above against the new code — a `延后` whose blocker named an upstream defect
    just fixed flips to `wire`; (b) diff the capability surface between bases
-   (handler/tool/config/export files, not store internals) — new upstream files
-   become TASKS candidate rows. "No new surface" is also a finding: write it.
-4. **Update `docs/fork/TASKS.md`**: flip stale verdicts with dated evidence, add
-   surfaced candidates, record the sync row (new base, affected surface, verdicts).
-   Any follow-up the review produces (e.g. "regression test worth adding at the
-   next maintenance slice") goes into the affected candidate row's
-   **Analyse-before-doing cell**, never into prose outside the table — the table
-   is what "what's next" queries read. The version line then follows
-   AGENTS.md §Releasing — `<upstream-base>-scoped.1`, counter reset.
+   (handler/tool/config/export files AND new config fields, not store internals)
+   — new upstream surface becomes a candidate. "No new surface" is also a finding:
+   write it explicitly in both the review and the index.
+   **Every surfaced candidate must be judged on the spot with BOTH gates** — the
+   provider-swap counterfactual and the real-consumer check. Record the verdict in
+   the row: `wire` / `planned — blocked by <named gate>` / `not-applicable —
+   <named constraint>`. A bare "new todo" row is a defect: it turns an engine
+   change into an unearned work item and the next reader will treat it as a debt.
+4. **Sync the wiring docs — all three, in the same PR.** This is the step that
+   keeps "what's next" answers from going stale after a merge:
+   - `docs/fork/CAPABILITY-INDEX.md`: add the candidate as a row carrying its
+     verdict; add a full `capability/CAP-NN-*.md` record from
+     `CAP-00-TEMPLATE.md` for **every** new candidate — including `planned`, where
+     the record is the only place the re-open condition and future wiring sites
+     live. Update "Last reconciled". If the range added no surface, write that in
+     the index as well.
+   - `docs/fork/TASKS.md`: flip stale verdicts with dated evidence, add surfaced
+     candidates, record the sync row (new base, affected surface, verdicts). Any
+     follow-up (e.g. "regression test worth adding later") goes into the affected
+     candidate row's **Analyse-before-doing cell**, never into prose outside the
+     table — the table is what "what's next" queries read.
+   - `docs/fork/capability/CAP-NN-*.md` of **already-wired** capabilities whose
+     behavior or call sites changed: update §3 / §6 / §7 with the new `file:line`.
+     A capability record still describing the pre-merge code is stale and will
+     mislead the next "is this wired?" query.
+   The version line then follows AGENTS.md §Releasing — `<upstream-base>-scoped.1`,
+   counter reset **only when upstream tags a release**. An untagged merge keeps the
+   current `-scoped.N` and records the base honestly as
+   `vX+#<sha> (untagged <sha>)` in `divergences.json`.
 
 Worked example (0.12.0 sync, 2026-11-29, PR #61): the range touched one engine
 file (`src/store/fts-query.ts` — #307 quotes hyphenated barewords) plus tests.
@@ -136,6 +163,22 @@ error surfaced; after, the bareword is quoted and the search returns. Step 3: th
 range added zero capability surface (no handler/tool/config/export files) — no
 candidate rows, no stale verdict flips. Step 4: TASKS sync row; release
 `0.12.0-scoped.1` with N reset per the version rule.
+
+Second example — untagged advance (#326, 2026-12-09, PR #83): `upstream/main`
+moved `1588d9e` → `8fc3f1e` with no new tag. The trigger was a **red fork-delta
+gate** (`unregistered 13 · moved-upstream 5`), not a release announcement. Step 1:
+14 engine files changed, but the three pure functions the fork imports gained
+only optional params; inbound traces (`callers_total` 10/10/8, all rows returned)
+showed every fork call site kept its old arity — no capability broken. Step 2:
+free gains were schema auto-migration and corrected index accounting; the
+custom-message projection itself did NOT turn on because no caller passes a
+non-empty type list. Step 3: one new candidate (host-designated custom message
+types as user input) — feasible and policy-shaped, but **no consumer** at the
+host HEAD, so verdict = `planned — blocked by real-consumer gate`, not "todo".
+Step 4: TASKS sync row, `CAPABILITY-INDEX.md` CAP-45 planned row, review record
+`UPSTREAM-326-REVIEW.md`, divergences re-pinned to `8fc3f1e` labelled
+`v0.12.0+#326 (untagged)`; **no version bump** because upstream cut no tag. Gate
+went 147/13/0/5 → 144/0/0/0.
 
 ## Release-cut doc sync (machine-gated, not memory-gated)
 
