@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — released in `0.11.0-scoped.10`; host port in agent-chat PR #30 |
+| **Verdict** | TASKS #18 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (command inert; exposed as `handle.reindexSessions()`) |
 | **Upstream surface** | `src/handlers/index-sessions.ts:32` (`registerIndexSessionsCommand`), unbounded `indexAllSessions` |
 | **Fork state today** | `handle.reindexSessions()`; `src/scoped/backfill-gate.ts` |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — released in `0.11.0-scoped.10`; host port in agent-chat PR #30 |
+| **Verdict** | TASKS #12 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (TUI command is inert; exposed as `handle.compact()`) |
 | **Upstream surface** | `src/handlers/auto-consolidate.ts:626` (`registerConsolidateCommand`), core at `:626+` |
 | **Fork state today** | `src/scoped/compaction.ts`; `handle.compact()`; provider maps to `MaintenanceResult` |

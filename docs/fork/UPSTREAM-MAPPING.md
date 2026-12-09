@@ -157,12 +157,13 @@ or a red fork-delta gate (`unregistered` / `moved-upstream` rows after a fetch):
    `docs/fork/divergences.json`. If the new upstream commit has **no tag**, record
    the base honestly as `vX+#<sha> (untagged <sha>)` — do not invent `vX+1`.
 7. **Before bumping the fork tag**, run the full post-merge impact review
-   ([wiring-verdict.md](../skills/memory-wiring-design/wiring-verdict.md)
-   §Post-merge impact review) and sync all three docs in the same PR: `TASKS.md`
-   dated row, `CAPABILITY-INDEX.md` candidate row + full CAP record (including
-   `planned` candidates), and the CAP records of wired capabilities whose call
-   sites changed. A candidate row without a named verdict (wire / planned-blocked
-   / not-applicable) is a defect — it creates a phantom todo.
+   ([wiring-verdict.md](../../skills/memory-wiring-design/wiring-verdict.md)
+   §Post-merge impact review) and sync the docs in this order: `TASKS.md`
+   backlog row first (verdict + named constraint + re-open condition), then the
+   `CAP-NN` record (implementation detail only), then one pointer line in
+   `CAPABILITY-INDEX.md`. A candidate row without a named verdict (wire /
+   planned-blocked / not-applicable) is a defect — it creates a phantom todo;
+   a candidate recorded only inside a CAP file is invisible to the next reader.
 8. Bump the fork tag **only on a real upstream release**; an untagged merge keeps
    the current `-scoped.N` (see AGENTS.md §Releasing).
 

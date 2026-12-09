@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — host contract `v0.8.0` (agent-chat PR #6) |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (this is the enabling contract) |
 | **Upstream surface** | upstream uses `pi.exec` (`src/handlers/pi-child-process.ts`) |
 | **Fork state today** | `src/scoped/completion-types.ts`; `ctx.complete` |

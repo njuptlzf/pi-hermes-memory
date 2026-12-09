@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — candidate #8, PR #22 (`feb9596`) |
+| **Verdict** | TASKS #8 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (user-level file) |
 | **Upstream surface** | `src/store/standing-instructions.ts`; `<standing-instructions>` block |
 | **Fork state today** | `layout.standingFile`; rendered last in `promptSection()` |

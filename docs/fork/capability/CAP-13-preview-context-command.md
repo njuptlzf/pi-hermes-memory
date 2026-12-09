@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | rejected (not wired) |
+| **Verdict** | TASKS #17 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable |
 | **Upstream surface** | `src/handlers/preview-context.ts:25` (`registerPreviewContextCommand`) |
 | **Fork state today** | `none`; `handle.promptSection()` is the equivalent read |

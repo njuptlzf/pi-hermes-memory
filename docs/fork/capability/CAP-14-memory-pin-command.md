@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | rejected as a command; the *store* is wired (CAP-34) |
+| **Verdict** | TASKS #9 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable (command) / applicable (injection) |
 | **Upstream surface** | `src/handlers/standing-pin.ts:52` (`registerStandingPinCommand`) |
 | **Fork state today** | none; `layout.standingFile` is read-only, rendered last |

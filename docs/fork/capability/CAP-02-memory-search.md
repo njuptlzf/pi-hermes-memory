@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — shipped in `v0.11.0-scoped.1` (`cfa6254`) |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/tools/memory-search-tool.ts:27` (`registerMemorySearchTool`) |
 | **Fork state today** | mounted at `src/scoped/entry.ts:430` |

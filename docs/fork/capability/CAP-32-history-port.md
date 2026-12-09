@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — host port agent-chat PR #17 (`dcb07c3`) |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (this is the session-source contract) |
 | **Upstream surface** | upstream reads `SessionManager` / disk JSONL |
 | **Fork state today** | `src/scoped/history-types.ts`; `ctx.history` |

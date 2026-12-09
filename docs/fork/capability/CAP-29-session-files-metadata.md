@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | **deferred** — re-open condition named below |
+| **Verdict** | TASKS #4 (延后) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (needs a last-activity signal) |
 | **Upstream surface** | `src/store/schema.ts:31` (table); writer `session-indexer.ts:338`; reader/prune `:694-697` |
 | **Fork state today** | `none` — `src/scoped/` has zero references |

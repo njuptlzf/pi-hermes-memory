@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/store/memory-store.ts:611-614`, `:232` (`getFailureEntries`) |
 | **Fork state today** | store reads the folded config itself |

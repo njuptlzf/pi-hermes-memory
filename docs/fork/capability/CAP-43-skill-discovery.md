@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | rejected as a handler; tenant root is the discovery root |
+| **Verdict** | TASKS #2 (不做) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable (host owns discovery) |
 | **Upstream surface** | `src/index.ts:88` (`resources_discover` handler), `ensureDiscoveredRoots` |
 | **Fork state today** | `none` — no `resources_discover` under `src/scoped/` |

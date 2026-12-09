@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — backlog #4 residual A, `b7d5dc5`; host policy in `0.11.0-scoped.9` |
+| **Verdict** | TASKS #4 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/store/session-indexer.ts:680-730` (`pruneOldSessions`, pure DB) |
 | **Fork state today** | `src/scoped/session-retention.ts` |

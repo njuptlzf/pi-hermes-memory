@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — P0, `1cb50de` |
+| **Verdict** | TASKS #6 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (needs injected `complete`) |
 | **Upstream surface** | `src/handlers/background-review.ts` (`setupBackgroundReview`) |
 | **Fork state today** | `src/scoped/review-flush.ts:133` (`turn_end` handler) |

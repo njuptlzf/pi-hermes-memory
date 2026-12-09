@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | rejected (not wired) |
+| **Verdict** | TASKS #13 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable |
 | **Upstream surface** | `src/handlers/interview.ts:13` (`registerInterviewCommand`) |
 | **Fork state today** | `none` |

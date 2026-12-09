@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — P0 `1cb50de`; knobs released in `0.12.0-scoped.4` (PR #79) |
+| **Verdict** | TASKS #25 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (needs injected `complete`) |
 | **Upstream surface** | `src/handlers/session-flush.ts:285` (shutdown gate) |
 | **Fork state today** | `src/scoped/review-flush.ts:180` (`session_shutdown` handler) |

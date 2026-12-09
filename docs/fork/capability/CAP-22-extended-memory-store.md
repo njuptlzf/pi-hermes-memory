@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/store/schema.ts:74` (`memories`), `:92` (`memory_fts`) |
 | **Fork state today** | same DB manager per tenant; mirror under `layout.memoryDir` |

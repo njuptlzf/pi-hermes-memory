@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | **rejected** (backlog #19) |
+| **Verdict** | TASKS #19 (不做) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable |
 | **Upstream surface** | `memoryMode: "legacy-inject"`, `memoryPolicyStyle` `full/compact/custom/none`, full `<memory-context>` block |
 | **Fork state today** | always `buildScopedMemoryPolicy()`; `selfInjects:false` |

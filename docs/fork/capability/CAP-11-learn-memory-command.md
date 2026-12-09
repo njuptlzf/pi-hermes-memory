@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | rejected (not wired) |
+| **Verdict** | TASKS #15 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable |
 | **Upstream surface** | `src/handlers/learn-memory.ts:7` (`registerLearnMemoryCommand`) |
 | **Fork state today** | `none` |

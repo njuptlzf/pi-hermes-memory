@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — `cfa6254`; shared normalizer after 0.12.0 (#307) |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/store/sqlite-memory-store.ts`, `src/store/schema.ts`, `src/store/fts-query.ts` |
 | **Fork state today** | one mirror per scope under `layout.memoryDir` |

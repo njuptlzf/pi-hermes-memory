@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — released `0.12.0-scoped.2` (PR #64) |
+| **Verdict** | TASKS #23 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (fork lifecycle fix; no upstream counterpart) |
 | **Upstream surface** | none — all touched files are fork-owned |
 | **Fork state today** | `src/scoped/tenant-core.ts`; `entry.ts` view construction |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | **rejected** — verdict flipped 2026-11-30 (`PR #72`) |
+| **Verdict** | TASKS #4 (不做) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable (unsafe on the tenant carrier) |
 | **Upstream surface** | `src/store/session-indexer.ts:280-317` (`pruneEphemeralReviewSessions`) |
 | **Fork state today** | `none` — `pruneEphemeralReviewSessions` has one caller, upstream `src/index.ts` |

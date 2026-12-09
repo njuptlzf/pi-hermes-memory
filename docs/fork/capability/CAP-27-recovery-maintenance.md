@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — backlog #4 residual D, `b7d5dc5` |
+| **Verdict** | TASKS #4 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (layered facade, no `projectsRoot` walk) |
 | **Upstream surface** | `src/handlers/recovery-maintenance.ts:52-66` (`runRecoveryMaintenance`) |
 | **Fork state today** | `src/scoped/layered-store.ts:58`; `tenant-core.ts:221` |

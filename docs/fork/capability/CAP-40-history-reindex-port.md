@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — `0.11.0-scoped.10`; host port agent-chat PR #30 |
+| **Verdict** | TASKS #18 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | none (upstream has the TUI command only — CAP-15) |
 | **Fork state today** | `provider.ts` `reindexHistory()` → `MaintenanceResult` |

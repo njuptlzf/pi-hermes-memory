@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | **rejected** (backlog #7) |
+| **Verdict** | TASKS #7 (不做) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable |
 | **Upstream surface** | `src/project.ts` (`resolveProjectName`, `detectProjectSkills`), `projectStoreRef`, `projects-memory/<project>` |
 | **Fork state today** | `none`; project resolver is `() => null` at `entry.ts:429` |

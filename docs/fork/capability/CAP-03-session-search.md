@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — current-session slice `2026-11-25`; cross-session via the host history port (`SESSION-BACKFILL-DESIGN.md`) |
+| **Verdict** | TASKS #3 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (needs the host `history` port for cross-session recall) |
 | **Upstream surface** | `src/tools/session-search-tool.ts:52`; two variants (`legacy` at `:68`, `anchors` at `:148`) |
 | **Fork state today** | `src/scoped/session-search.ts` (`mountScopedSessionSearch`), mounted at `entry.ts:444` |

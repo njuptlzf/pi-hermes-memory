@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | rejected (not wired) |
+| **Verdict** | TASKS #10 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable |
 | **Upstream surface** | `src/handlers/insights.ts:71` (`registerInsightsCommand`) |
 | **Fork state today** | `none` — no `registerCommand` under `src/scoped/` |

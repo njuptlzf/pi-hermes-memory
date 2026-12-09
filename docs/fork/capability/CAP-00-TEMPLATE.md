@@ -9,12 +9,16 @@ without re-learning the layout.
 
 | Field | Meaning |
 |---|---|
-| **Status** | `wired` (shipped, with version/PR) / `deferred` (prerequisite missing, re-open condition named) / `rejected` (deliberately not wired, reason named) / `planned` |
 | **Multi-tenant** | `applicable` / `applicable-with-constraint` / `not-applicable` |
 | **Upstream surface** | Where upstream implements it (`file:line`) |
 | **Fork state today** | Where the fork mounts/consumes it, or `none` |
 | **Enablement** | The knob that turns it on, and where it is read |
+| **Verdict** | **A pointer, never a decision**: `→ TASKS #NN`. Status, the named constraint and the re-open condition are written once, in that row. If the capability is wired and has no backlog row, write `— (wired)`. |
 | **Design record** | Link to the deep record, or `this file` |
+
+**Do not adjudicate status in this file.** Two files both claiming a verdict is
+how the fork ended up with three copies of the same fact. The TASKS row is the
+authority; this record explains *how* the capability works or would work.
 
 ## Body sections — answer in this order
 

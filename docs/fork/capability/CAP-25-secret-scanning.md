@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/store/content-scanner.ts:63` (`scanContent`) |
 | **Fork state today** | inherited — every memory/skill write passes through it |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — `0.11.0-scoped.9` |
+| **Verdict** | TASKS #4 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (policy-shaped) |
 | **Upstream surface** | none (upstream has no governance policy) |
 | **Fork state today** | `provider.ts:73` `ctx.policy`; folded `tenant-core.ts:97` |
