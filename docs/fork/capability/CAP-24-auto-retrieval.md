@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — `6b3d47c` |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | upstream `before_agent_start` retrieval block (v0.7 slice) |
 | **Fork state today** | `src/scoped/retrieval.ts:135` (`attachRetrieval`) |

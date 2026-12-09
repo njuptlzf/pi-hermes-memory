@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — `SESSION-SEARCH` slice, `2026-11-25` |
+| **Verdict** | TASKS #3/#4 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/store/session-indexer.ts:251` (`indexCurrentSession`), `:257` (`indexLiveSession`) |
 | **Fork state today** | `src/scoped/session-search.ts:210` (`attachScopedSessionIndex`) |

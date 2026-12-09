@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — P0, `51aa48b` |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (needs injected `complete`) |
 | **Upstream surface** | `src/handlers/auto-consolidate.ts` (`triggerConsolidation`), store hook `setConsolidator` |
 | **Fork state today** | `src/scoped/consolidation.ts`; bound at `entry.ts:471+` |

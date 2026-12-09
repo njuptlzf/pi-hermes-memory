@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — `0.11.0-scoped.6`+ ; cursor merge in `0.12.0-scoped.2` |
+| **Verdict** | TASKS #4 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (needs `ctx.history`) |
 | **Upstream surface** | `src/store/session-indexer.ts` `indexAllSessions` / `indexChangedSessions` |
 | **Fork state today** | `src/scoped/session-search.ts` (`startScopedHistoryBackfill`) |

@@ -5,12 +5,14 @@ Companion to `docs/fork/UPSTREAM-MAPPING.md` (what the fork is allowed to change
 `docs/fork/F0-BASELINE.md` (the measured baseline) and
 `docs/fork/WIRING-RATIONALE.md` (why capabilities are wired incrementally).
 
-**Capability facts live in [`CAPABILITY-INDEX.md`](CAPABILITY-INDEX.md)** — one
-record per capability under [`capability/`](capability/) covering multi-tenant
-applicability, current fork state, gap, enablement, gained capability and
-implementation chain. This file remains the scheduling tracker; when the two
-disagree about *what the fork does*, the capability record wins and this file is
-corrected in the same PR. When asked "what's next", answer only from this tracker.
+**This file is the single authority for status, scheduling and commit hashes**
+(AGENTS.md §"Where work is tracked"). [`CAPABILITY-INDEX.md`](CAPABILITY-INDEX.md)
+is a **router**, not a second source: it maps a capability name to its TASKS row
+and its `capability/CAP-NN-*.md` record, and it does not restate verdicts. The
+CAP records carry implementation detail (`file:line`, call chain, risks) and
+**do not adjudicate status**. So: status questions → this file; implementation
+questions → the CAP record; "which capability is which" → the index. When asked
+"what's next", answer only from this tracker.
 
 Status verified **2026-12-07** on `main` at `d13d546` (fork line graduated from `spike/f0-scoped-entry`).
 Current fork tag: `v0.12.0-scoped.4` (upstream base **0.12.0**, merged PR #61; version
@@ -236,6 +238,7 @@ but it is not scheduled; "延后" means an external prerequisite is missing;
 | 8 | **DONE 2026-11-23** | `docs/fork/P5-STANDING-DESIGN.md`. Both measured findings fixed: **D1** (section injected twice on the agent-chat path) in PR #21 via `src/scoped/prompt-blocks.ts`; **D2** (`layout.standingFile` was a bare name) in PR #22 — now absolute at the **user level** beside `USER.md` (`profileDir`, scope fallback), lazy-loaded, rendered last, **no write surface mounted** (row #9 stays 不做). 8 wiring tests in `tests/scoped/standing.test.ts` |
 | 24 | **DONE 2026-12-06** | Audit executed (43 `MemoryConfig` fields × upstream consumers × scoped reads). Findings: `skillsEnabled`/`quickCheckOnOpen` were dead keys — fixed in PR #77 (`11113a9`), change note `docs/fork/CHANGE-NOTE-SCOPED-SWITCHES.md`; store-layer families verified honored (`memory-store.ts` reads the folded config itself); flush family re-adjudicated → split out as row #25. Re-run per upstream sync when the field set changes. |
 | 25 | **DONE — released in `0.12.0-scoped.4`** (PR #79, `d13d546`) | Implemented on `src/scoped/review-flush.ts` exactly per `P7-FLUSH-KNOBS-DESIGN.md` §2: `:183` gate `reviewEnabled`→`flushOnShutdown`, `:184` `turnsSinceReview===0`→`userMessages < config.flushMinTurns`, `:192` flush budget → new `flushRecentMessages` (option→config→0). Zero upstream files, no `divergences.json` row (`upstream:check:ci`: registered 96 / unregistered 0). Tests: 2 existing cases now pass `config.flushMinTurns:1` explicitly, plus 4 new cases (`flushOnShutdown:false` keeps review, `reviewEnabled:false` keeps flush, threshold below/at bar, budget independence); `tuning.test.ts` "honours reviewEnabled: false" strengthened (it would have passed for the wrong reason) — 22/22 targeted, 82/82 files full suite, CI green. Behavior changes R1/R2 documented in §4 and in the release CHANGELOG |
+| 26 | Custom message types as user input (upstream #326) | `src/user-message.ts` (`projectUserMessage` / `userMessageFromEntry`); `MemoryConfig.userMessageCustomTypes` (`types.ts:151`) | 延后 — engine merged (PR #83) but **no fork call site passes the type list**: `review-flush.ts:97` / `correction.ts:101` call `collectMessageParts` with 2 args, `session-search.ts` shims call `parseSessionManagerSnapshot` with 1, `tenant-core.ts:146` builds `DatabaseManager` with 1 (field defaults `[]`). Behavior unchanged | blocked by the real-consumer gate: agent-chat HEAD `0ea8bd2` has zero `userMessageCustomTypes` / `customType` hits in `packages/server/src` + `packages/protocol/src` — no host sends the field, so wiring it would add a config key nobody sets. Feasible (policy-shaped; passes the provider-swap counterfactual). Re-open when a host passes `userMessageCustomTypes` and a product reports custom-type input invisible to memory; full analysis + the four wiring sites: `capability/CAP-45-custom-message-types.md` |
 
 Summary: **5 采纳**（#5, #6, #8, #21, #22）, **7 延后**（#1, #2, #3, #4, #11, #12, #18）,
 **10 不做**（#7, #9, #10, #13, #14, #15, #16, #17, #19, #20）. If work starts, take
@@ -283,12 +286,14 @@ upstream tag**. Full four-question review: `docs/fork/UPSTREAM-326-REVIEW.md`.
   `pruneOldSessions` is unchanged, so CAP-29's deferred verdict stands.
 - **Free gains**: schema auto-migration adds `projection` / `custom_type`
   columns; `indexSessionOnce` index accounting fixed. Neither needs fork code.
-- **New candidate (not wired)**: host-designated custom message types as user
-  input — feasible, policy-shaped, but **no consumer** (agent-chat HEAD
-  `0ea8bd2` has zero `userMessageCustomTypes` / `customType` hits). Recorded as
-  CAP-45 (planned) in `CAPABILITY-INDEX.md`.
-- **No version bump, no divergence baseline re-pin**: the merge drill runs only
-  when upstream tags `v0.12.1`. Re-pin `baseBlob`s then.
+- **New candidate**: host-designated custom message types as user input —
+  **backlog row #26**, status 延后, blocked by the real-consumer gate. That row
+  is the only place its verdict and re-open condition are written; the
+  implementation detail lives in `capability/CAP-45-custom-message-types.md`.
+- **No version bump**: upstream cut no tag, so the fork line stays
+  `0.12.0-scoped.4`. The divergence baseline **was** re-pinned to `8fc3f1e` by
+  the drill (recorded as `v0.12.0+#326 (untagged 8fc3f1e)`); the gate went
+  147/13/0/5 → 144/0/0/0. A later `v0.12.1` release triggers the normal drill.
 
 ## P3 — CI auto-publish (deferred; lowest priority, after the 22 candidates)
 

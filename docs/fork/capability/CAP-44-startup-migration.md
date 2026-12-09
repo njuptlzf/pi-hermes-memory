@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | **rejected** (backlog #20) |
+| **Verdict** | TASKS #20 (不做) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable |
 | **Upstream surface** | `src/project-memory-migration.ts`, `src/memory-initialization.ts`, extension-root migration |
 | **Fork state today** | `none`; per-open mirror reconciliation is the repair path |

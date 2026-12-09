@@ -130,27 +130,33 @@ dated TASKS row **and** the index update (step 4) both exist — not when CI is 
    the row: `wire` / `planned — blocked by <named gate>` / `not-applicable —
    <named constraint>`. A bare "new todo" row is a defect: it turns an engine
    change into an unearned work item and the next reader will treat it as a debt.
-4. **Sync the wiring docs — all three, in the same PR.** This is the step that
-   keeps "what's next" answers from going stale after a merge:
-   - `docs/fork/CAPABILITY-INDEX.md`: add the candidate as a row carrying its
-     verdict; add a full `capability/CAP-NN-*.md` record from
-     `CAP-00-TEMPLATE.md` for **every** new candidate — including `planned`, where
-     the record is the only place the re-open condition and future wiring sites
-     live. Update "Last reconciled". If the range added no surface, write that in
-     the index as well.
-   - `docs/fork/TASKS.md`: flip stale verdicts with dated evidence, add surfaced
-     candidates, record the sync row (new base, affected surface, verdicts). Any
-     follow-up (e.g. "regression test worth adding later") goes into the affected
-     candidate row's **Analyse-before-doing cell**, never into prose outside the
-     table — the table is what "what's next" queries read.
-   - `docs/fork/capability/CAP-NN-*.md` of **already-wired** capabilities whose
-     behavior or call sites changed: update §3 / §6 / §7 with the new `file:line`.
-     A capability record still describing the pre-merge code is stale and will
-     mislead the next "is this wired?" query.
+4. **Sync the docs — one authority + pointers, in the same PR.** The writing
+   order matters: the TASKS row is the fact; the index and the CAP record point
+   at it. Writing them in the opposite order is how a second source of truth
+   starts.
+   - `docs/fork/TASKS.md` **first**: the new candidate becomes a **backlog row**
+     carrying its verdict, the named constraint and the re-open condition. Prose
+     may mention it but must not be its only home ("mentioned in a paragraph, no
+     table row" is how a candidate becomes invisible). Also flip stale verdicts
+     with dated evidence and record the sync row.
+   - `docs/fork/capability/CAP-NN-*.md`: implementation detail only — the wiring
+     sites, `file:line` evidence, the feasibility argument. **No status
+     adjudication, no re-open condition.** Update it for newly surfaced
+     candidates and for already-wired capabilities whose call sites changed; a
+     record still describing pre-merge code will mislead the next "is this
+     wired?" query.
+   - `docs/fork/CAPABILITY-INDEX.md`: one line per capability — record link,
+     `→ TASKS #NN` pointer, multi-tenant property, enablement. Update "Last
+     reconciled". If the range added no surface, say so there.
+   - A `planned` candidate needs both a blog row and a CAP record, but the
+     *reason* lives in the row and the *how* lives in the record. Recording it
+     only in a CAP file is the "hidden in a file" defect this order prevents.
    The version line then follows AGENTS.md §Releasing — `<upstream-base>-scoped.1`,
    counter reset **only when upstream tags a release**. An untagged merge keeps the
    current `-scoped.N` and records the base honestly as
    `vX+#<sha> (untagged <sha>)` in `divergences.json`.
+   The archived per-sync review (e.g. `UPSTREAM-326-REVIEW.md`) is evidence, not
+   an index: it is not counted as a thing to keep in sync afterwards.
 
 Worked example (0.12.0 sync, 2026-11-29, PR #61): the range touched one engine
 file (`src/store/fts-query.ts` — #307 quotes hyphenated barewords) plus tests.

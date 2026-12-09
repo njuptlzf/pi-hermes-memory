@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — released in `0.12.0-scoped.3` (PR #73, `48aa25a`) |
+| **Verdict** | TASKS #1 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (one forced edit: lazy `resolveAgentRoot()`) |
 | **Upstream surface** | `src/tools/skill-tool.ts:92` (`registerSkillTool`), store `src/store/skill-store.ts` |
 | **Fork state today** | gated by `config.skillsEnabled` at `entry.ts:436` |

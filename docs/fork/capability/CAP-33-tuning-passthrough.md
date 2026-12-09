@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — candidates #21/#22, `2026-11-23` |
+| **Verdict** | TASKS #21/#22 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `MemoryConfig` thresholds (`nudgeInterval`, `nudgeToolCalls`, `reviewRecentMessages`, `reviewEnabled`) |
 | **Fork state today** | `entry.ts` `ScopedMemoryTuning`; `provider.ts` `ctx.tuning`; `tenant-core.ts:95-112` fold |

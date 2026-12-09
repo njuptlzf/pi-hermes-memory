@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | **planned** — surfaced from upstream #326 (`8fc3f1e`); blocked by the real-consumer gate |
 | **Multi-tenant** | applicable-with-constraint (needs a host field to designate types) |
 | **Upstream surface** | `src/user-message.ts` (`projectUserMessage`, `userMessageFromEntry`), `MemoryConfig.userMessageCustomTypes` (`types.ts:151`) |
-| **Fork state today** | engine merged, **not wired** — all fork call sites keep the old arity |
+| **Fork state today** | engine merged (PR #83), **not wired** — all fork call sites keep the old arity |
 | **Enablement** | n/a until a host passes `ctx.config.userMessageCustomTypes` |
+| **Verdict** | **not here** — see `TASKS.md` backlog row #26. This record carries implementation detail only; it does not decide status. |
 | **Design record** | `docs/fork/UPSTREAM-326-REVIEW.md` §Q3 |
 
 ## 1. What it does
@@ -29,8 +29,8 @@ swap — a Redis-vector provider can still decide what counts as user input.
 
 Gate 2 (real consumer) **fails today**: agent-chat HEAD `0ea8bd2` has zero hits
 for `userMessageCustomTypes` / `customType` in `packages/server/src` and
-`packages/protocol/src`. Verdict: `planned — blocked by real-consumer gate`, not
-a debt to pay off.
+`packages/protocol/src`. The verdict and its re-open condition are written in
+`TASKS.md` backlog row #26; this record only analyses feasibility.
 
 ## 3. Fork state today
 
@@ -89,8 +89,8 @@ Upstream files touched when implemented: **none** (four fork-owned sites only).
 
 ## 8. If not supported: why
 
-**Planned, not rejected.** Re-open when a host starts passing
-`userMessageCustomTypes` and a product reports that custom-type input is
-invisible to memory. It is not a "todo" to burn down: without a consumer, wiring
-it would add a config field nobody sets and behavior nobody asked for — the exact
-inert-capability defect the fork's contract gate exists to prevent.
+The status, the named blocker and the re-open condition live in
+`TASKS.md` backlog row #26 — read them there, not here. This section keeps only
+the part that is implementation detail: without a consumer, wiring this would add
+a config field nobody sets and behavior nobody asked for — the inert-capability
+defect the fork's contract gate exists to prevent.

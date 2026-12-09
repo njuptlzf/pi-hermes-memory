@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | rejected (re-verdicted 2026-11-30) |
+| **Verdict** | TASKS #16 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | not-applicable |
 | **Upstream surface** | `src/handlers/sync-markdown-memories.ts:255` (`registerSyncMarkdownMemoriesCommand`) |
 | **Fork state today** | `none` — the mirror is reconciled on every open instead |

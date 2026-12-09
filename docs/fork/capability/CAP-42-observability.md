@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — P2, `441444e` |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | none (upstream has no per-tenant metric sink) |
 | **Fork state today** | `src/scoped/observability.ts`; tool proxy at `entry.ts:428` |

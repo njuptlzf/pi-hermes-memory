@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — shipped since `v0.11.0-scoped.1` |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/tools/memory-tool.ts:281` (`registerMemoryTool`); names at `src/constants.ts:199` |
 | **Fork state today** | mounted at `src/scoped/entry.ts:429` |

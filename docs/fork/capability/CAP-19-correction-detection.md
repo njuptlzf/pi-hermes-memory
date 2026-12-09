@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — candidate #5, `2026-11-22` |
+| **Verdict** | TASKS #5 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (needs injected `complete`) |
 | **Upstream surface** | `setupCorrectionDetector` (two-pass pattern filter, immediate save) |
 | **Fork state today** | `src/scoped/correction.ts:65` |

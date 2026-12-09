@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — `0e18097`; declared `0.11.0-scoped.5` (`14374c1`) |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `target:"user"` writes to `USER.md` in `globalDir` |
 | **Fork state today** | `layout.profileDir` (`sharedRoot/profile`); `capabilities.sharedProfile: true` |

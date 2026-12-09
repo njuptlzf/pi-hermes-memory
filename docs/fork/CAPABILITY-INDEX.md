@@ -1,141 +1,156 @@
-# Capability index — the single wiring-fact document
+# Capability index — router, not a source
 
-> Fork-owned file. This is the **entry point** for "what does this fork support,
-> what is missing, and how is it enabled". Detailed records live in
-> [`capability/`](capability/); backlog scheduling lives in
-> [`TASKS.md`](TASKS.md); the rules for wiring at all live in
-> [`WIRING-CONTRACT.md`](WIRING-CONTRACT.md) and [`WIRING-RATIONALE.md`](WIRING-RATIONALE.md).
+> Fork-owned file. **This file does not decide anything.** It maps a capability
+> name to the two places that do: the `TASKS.md` row (status, scheduling,
+> re-open condition) and the `capability/CAP-NN-*.md` record (implementation
+> detail: `file:line`, call chain, risks, tests).
+>
+> The single authority for status is [`TASKS.md`](TASKS.md) — AGENTS.md
+> §"Where work is tracked". A CAP record **never** adjudicates status; a status
+> cell here is a pointer (`→ TASKS #4`), not a verdict. If a pointer and its
+> target disagree, the target is right and the pointer is a bug.
+>
+> Rules for wiring at all live in [`WIRING-CONTRACT.md`](WIRING-CONTRACT.md) and
+> [`WIRING-RATIONALE.md`](WIRING-RATIONALE.md).
 
-Last reconciled: 2026-12-09 at `fe1cb3f`, fork line `0.12.0-scoped.4`,
+Last reconciled: 2026-12-09 at `40355bb`, fork line `0.12.0-scoped.4`,
 upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
-#326 — see `UPSTREAM-326-REVIEW.md`).
+#326 — archived in `UPSTREAM-326-REVIEW.md`).
 
 ## How to read this
 
-- **Status** answers "is it in the fork": `wired` / `deferred` / `rejected` /
-  `partial`.
-- **Multi-tenant** answers "does the tenant model allow it":
-  `applicable` / `applicable-with-constraint` / `not-applicable`.
-- **Enablement** answers "what turns it on".
-- A `deferred` row has a named re-open condition; a `rejected` row has a named
-  constraint. Those are different: deferred = not yet, rejected = deliberately no.
-  Do not treat either as an oversight.
-- Every row links to a record with `file:line` evidence for the current state.
+- **Where the verdict lives** points at the authoritative row. `wired` items are
+  in TASKS §Done; `rejected` / `deferred` / `planned` items are rows in TASKS
+  §Backlog. A `—` means the capability is wired and needs no backlog row.
+- **Multi-tenant** is a property of the capability, not a status:
+  `applicable` / `applicable-with-constraint` / `not-applicable`. It is stable and
+  may be restated here.
+- **Enablement** answers "what turns it on" — also stable.
+- Never add a verdict, a re-open condition or a "why not" paragraph to this file.
+  Those belong to the TASKS row. This file stays a one-line-per-capability map.
 
 ## The table
 
 ### Tools
 
-| ID | Capability | Status | Multi-tenant | Enablement |
+| Capability | Record | Where the verdict lives | Multi-tenant | Enablement |
 |---|---|---|---|---|
-| [CAP-01](capability/CAP-01-memory-write-tools.md) | `memory_add` / `memory_replace` / `memory_remove` | wired | applicable | always on |
-| [CAP-02](capability/CAP-02-memory-search.md) | `memory_search` | wired | applicable | always on |
-| [CAP-03](capability/CAP-03-session-search.md) | `session_search` | wired | applicable-with-constraint | `tuning.sessionSearch` + `ctx.history` |
-| [CAP-04](capability/CAP-04-skill-manage.md) | `skill_manage` | wired | applicable-with-constraint | `config.skillsEnabled` |
-| [CAP-05](capability/CAP-05-tool-result-renderer.md) | shared tool-result renderer | wired | applicable | none |
+| `memory_add` / `memory_replace` / `memory_remove` | [CAP-01](capability/CAP-01-memory-write-tools.md) | — (wired) | applicable | always on |
+| `memory_search` | [CAP-02](capability/CAP-02-memory-search.md) | — (wired) | applicable | always on |
+| `session_search` | [CAP-03](capability/CAP-03-session-search.md) | → TASKS #3 | applicable-with-constraint | `tuning.sessionSearch` + `ctx.history` |
+| `skill_manage` | [CAP-04](capability/CAP-04-skill-manage.md) | → TASKS #1 | applicable-with-constraint | `config.skillsEnabled` |
+| shared tool-result renderer | [CAP-05](capability/CAP-05-tool-result-renderer.md) | — (wired) | applicable | none |
 
 ### Commands and their rpc equivalents
 
-| ID | Capability | Status | Multi-tenant | Enablement |
+| Capability | Record | Where the verdict lives | Multi-tenant | Enablement |
 |---|---|---|---|---|
-| [CAP-06](capability/CAP-06-manual-consolidate.md) | `/memory-consolidate` → `handle.compact()` | wired | applicable-with-constraint | `ctx.complete` |
-| [CAP-07](capability/CAP-07-memory-insights-command.md) | `/memory-insights` | rejected | not-applicable | — |
-| [CAP-08](capability/CAP-08-memory-skills-command.md) | `/memory-skills` → `handle.listSkills()` | wired | applicable-with-constraint | `config.skillsEnabled` |
-| [CAP-09](capability/CAP-09-memory-interview-command.md) | `/memory-interview` | rejected | not-applicable | — |
-| [CAP-10](capability/CAP-10-switch-project-command.md) | `/memory-switch-project` | rejected | not-applicable | — |
-| [CAP-11](capability/CAP-11-learn-memory-command.md) | `/learn-memory-tool` | rejected | not-applicable | — |
-| [CAP-12](capability/CAP-12-sync-markdown-command.md) | `/memory-sync-markdown` | rejected | not-applicable | — |
-| [CAP-13](capability/CAP-13-preview-context-command.md) | `/memory-preview-context` | rejected | not-applicable | `handle.promptSection()` instead |
-| [CAP-14](capability/CAP-14-memory-pin-command.md) | `/memory-pin` | partial (injection wired, authoring rejected) | not-applicable (command) | see CAP-34 |
-| [CAP-15](capability/CAP-15-index-sessions-command.md) | `/memory-index-sessions` → `handle.reindexSessions()` | wired | applicable-with-constraint | `ctx.history` |
+| `/memory-consolidate` → `handle.compact()` | [CAP-06](capability/CAP-06-manual-consolidate.md) | → TASKS #12 | applicable-with-constraint | `ctx.complete` |
+| `/memory-insights` | [CAP-07](capability/CAP-07-memory-insights-command.md) | → TASKS #10 | not-applicable | — |
+| `/memory-skills` → `handle.listSkills()` | [CAP-08](capability/CAP-08-memory-skills-command.md) | → TASKS #11 | applicable-with-constraint | `config.skillsEnabled` |
+| `/memory-interview` | [CAP-09](capability/CAP-09-memory-interview-command.md) | → TASKS #13 | not-applicable | — |
+| `/memory-switch-project` | [CAP-10](capability/CAP-10-switch-project-command.md) | → TASKS #14 | not-applicable | — |
+| `/learn-memory-tool` | [CAP-11](capability/CAP-11-learn-memory-command.md) | → TASKS #15 | not-applicable | — |
+| `/memory-sync-markdown` | [CAP-12](capability/CAP-12-sync-markdown-command.md) | → TASKS #16 | not-applicable | — |
+| `/memory-preview-context` | [CAP-13](capability/CAP-13-preview-context-command.md) | → TASKS #17 | not-applicable | `handle.promptSection()` instead |
+| `/memory-pin` | [CAP-14](capability/CAP-14-memory-pin-command.md) | → TASKS #9 | not-applicable (command) | see CAP-34 |
+| `/memory-index-sessions` → `handle.reindexSessions()` | [CAP-15](capability/CAP-15-index-sessions-command.md) | → TASKS #18 | applicable-with-constraint | `ctx.history` |
 
 ### Background capabilities
 
-| ID | Capability | Status | Multi-tenant | Enablement |
+| Capability | Record | Where the verdict lives | Multi-tenant | Enablement |
 |---|---|---|---|---|
-| [CAP-16](capability/CAP-16-auto-consolidation.md) | auto-consolidation on overflow | wired | applicable | `ctx.complete` + `memoryOverflowStrategy` |
-| [CAP-17](capability/CAP-17-background-review.md) | background review | wired | applicable | `config.reviewEnabled`, `nudgeInterval` |
-| [CAP-18](capability/CAP-18-session-flush.md) | session flush at shutdown | wired | applicable | `flushOnShutdown`, `flushMinTurns`, `flushRecentMessages` |
-| [CAP-19](capability/CAP-19-correction-detection.md) | correction detection | wired | applicable | `config.correctionDetection` |
-| [CAP-20](capability/CAP-20-session-backfill.md) | session backfill | wired | applicable-with-constraint | `ctx.history` + `tuning.sessionSearch` |
-| [CAP-21](capability/CAP-21-live-session-index.md) | live session index | wired | applicable | `tuning.sessionSearch` |
+| auto-consolidation on overflow | [CAP-16](capability/CAP-16-auto-consolidation.md) | — (wired) | applicable | `ctx.complete` + `memoryOverflowStrategy` |
+| background review | [CAP-17](capability/CAP-17-background-review.md) | → TASKS #6 | applicable | `config.reviewEnabled`, `nudgeInterval` |
+| session flush at shutdown | [CAP-18](capability/CAP-18-session-flush.md) | → TASKS #25 | applicable | `flushOnShutdown`, `flushMinTurns`, `flushRecentMessages` |
+| correction detection | [CAP-19](capability/CAP-19-correction-detection.md) | → TASKS #5 | applicable | `config.correctionDetection` |
+| session backfill | [CAP-20](capability/CAP-20-session-backfill.md) | → TASKS #4 | applicable-with-constraint | `ctx.history` + `tuning.sessionSearch` |
+| live session index | [CAP-21](capability/CAP-21-live-session-index.md) | → TASKS #3/#4 | applicable | `tuning.sessionSearch` |
 
 ### Storage and policy
 
-| ID | Capability | Status | Multi-tenant | Enablement |
+| Capability | Record | Where the verdict lives | Multi-tenant | Enablement |
 |---|---|---|---|---|
-| [CAP-22](capability/CAP-22-extended-memory-store.md) | extended memory store (`memories`) | wired | applicable | always on |
-| [CAP-23](capability/CAP-23-fts5-mirror.md) | FTS5 mirror + query normalization | wired | applicable | always on |
-| [CAP-24](capability/CAP-24-auto-retrieval.md) | per-turn automatic retrieval | wired | applicable | `options.autoRetrieve` (opt-out) |
-| [CAP-25](capability/CAP-25-secret-scanning.md) | secret / injection scanning on write | wired | applicable | always on |
-| [CAP-26](capability/CAP-26-failure-injection.md) | failure injection + failure aging | wired | applicable | `failureInjectionEnabled`, `failureInjectionMaxAgeDays` |
-| [CAP-27](capability/CAP-27-recovery-maintenance.md) | recovery sidecar convergence | wired | applicable-with-constraint | runs in `ready` |
-| [CAP-28](capability/CAP-28-session-retention.md) | session retention prune | wired | applicable | `ctx.policy.dataRetentionDays` |
-| [CAP-29](capability/CAP-29-session-files-metadata.md) | `session_files` metadata | **deferred** | applicable-with-constraint | — (re-open condition in record) |
-| [CAP-30](capability/CAP-30-ephemeral-prune.md) | ephemeral review-session prune | **rejected** | not-applicable | — |
+| extended memory store (`memories`) | [CAP-22](capability/CAP-22-extended-memory-store.md) | — (wired) | applicable | always on |
+| FTS5 mirror + query normalization | [CAP-23](capability/CAP-23-fts5-mirror.md) | — (wired) | applicable | always on |
+| per-turn automatic retrieval | [CAP-24](capability/CAP-24-auto-retrieval.md) | — (wired) | applicable | `options.autoRetrieve` (opt-out) |
+| secret / injection scanning on write | [CAP-25](capability/CAP-25-secret-scanning.md) | — (wired) | applicable | always on |
+| failure injection + failure aging | [CAP-26](capability/CAP-26-failure-injection.md) | — (wired) | applicable | `failureInjectionEnabled`, `failureInjectionMaxAgeDays` |
+| recovery sidecar convergence | [CAP-27](capability/CAP-27-recovery-maintenance.md) | → TASKS #4 | applicable-with-constraint | runs in `ready` |
+| session retention prune | [CAP-28](capability/CAP-28-session-retention.md) | → TASKS #4 | applicable | `ctx.policy.dataRetentionDays` |
+| `session_files` metadata | [CAP-29](capability/CAP-29-session-files-metadata.md) | **→ TASKS #4** (延后) | applicable-with-constraint | — |
+| ephemeral review-session prune | [CAP-30](capability/CAP-30-ephemeral-prune.md) | **→ TASKS #4** (不做) | not-applicable | — |
 
 ### Platform, contract and lifecycle
 
-| ID | Capability | Status | Multi-tenant | Enablement |
+| Capability | Record | Where the verdict lives | Multi-tenant | Enablement |
 |---|---|---|---|---|
-| [CAP-31](capability/CAP-31-completion-contract.md) | completion injection (`ctx.complete`) | wired | applicable | pass `ctx.complete` |
-| [CAP-32](capability/CAP-32-history-port.md) | history port (`ctx.history`) | wired | applicable | pass `ctx.history` |
-| [CAP-33](capability/CAP-33-tuning-passthrough.md) | tuning passthrough | wired | applicable | `ctx.tuning` |
-| [CAP-34](capability/CAP-34-standing-instructions.md) | standing instructions injection | wired | applicable | `standingInstructionsEnabled` |
-| [CAP-35](capability/CAP-35-shared-profile.md) | cross-scope user profile | wired | applicable | `ctx.sharedRoot` |
-| [CAP-36](capability/CAP-36-project-axis.md) | project memory axis | **rejected** | not-applicable | — |
-| [CAP-37](capability/CAP-37-prompt-modes.md) | prompt modes / `legacy-inject` | **rejected** | not-applicable | — |
-| [CAP-38](capability/CAP-38-tenant-pool.md) | tenant pool (shared core, views) | wired | applicable | always on |
-| [CAP-39](capability/CAP-39-compaction-port.md) | `session.compact()` port | wired | applicable | `ctx.complete` |
-| [CAP-40](capability/CAP-40-history-reindex-port.md) | `session.reindexHistory()` port | wired | applicable | `ctx.history` |
-| [CAP-41](capability/CAP-41-data-retention-policy.md) | data retention policy | wired | applicable | `ctx.policy` |
-| [CAP-42](capability/CAP-42-observability.md) | observability metrics | wired | applicable | `ctx.onMetric`, `ctx.traceId` |
-| [CAP-43](capability/CAP-43-skill-discovery.md) | skill discovery / migration | **rejected** | not-applicable | — |
-| [CAP-44](capability/CAP-44-startup-migration.md) | startup migration / repair | **rejected** | not-applicable | — |
-| [CAP-45](capability/CAP-45-custom-message-types.md) | host-designated custom message types count as user input | **planned** — new from upstream #326 | applicable-with-constraint | needs a host to pass `userMessageCustomTypes` |
+| completion injection (`ctx.complete`) | [CAP-31](capability/CAP-31-completion-contract.md) | — (wired) | applicable | pass `ctx.complete` |
+| history port (`ctx.history`) | [CAP-32](capability/CAP-32-history-port.md) | — (wired) | applicable | pass `ctx.history` |
+| tuning passthrough | [CAP-33](capability/CAP-33-tuning-passthrough.md) | → TASKS #21/#22 | applicable | `ctx.tuning` |
+| standing instructions injection | [CAP-34](capability/CAP-34-standing-instructions.md) | → TASKS #8 | applicable | `standingInstructionsEnabled` |
+| cross-scope user profile | [CAP-35](capability/CAP-35-shared-profile.md) | — (wired) | applicable | `ctx.sharedRoot` |
+| project memory axis | [CAP-36](capability/CAP-36-project-axis.md) | **→ TASKS #7** (不做) | not-applicable | — |
+| prompt modes / `legacy-inject` | [CAP-37](capability/CAP-37-prompt-modes.md) | **→ TASKS #19** (不做) | not-applicable | — |
+| tenant pool (shared core, views) | [CAP-38](capability/CAP-38-tenant-pool.md) | → TASKS #23 | applicable | always on |
+| `session.compact()` port | [CAP-39](capability/CAP-39-compaction-port.md) | → TASKS #12 | applicable | `ctx.complete` |
+| `session.reindexHistory()` port | [CAP-40](capability/CAP-40-history-reindex-port.md) | → TASKS #18 | applicable | `ctx.history` |
+| data retention policy | [CAP-41](capability/CAP-41-data-retention-policy.md) | → TASKS #4 | applicable | `ctx.policy` |
+| observability metrics | [CAP-42](capability/CAP-42-observability.md) | — (wired) | applicable | `ctx.onMetric`, `ctx.traceId` |
+| skill discovery / migration | [CAP-43](capability/CAP-43-skill-discovery.md) | **→ TASKS #2** (不做) | not-applicable | — |
+| startup migration / repair | [CAP-44](capability/CAP-44-startup-migration.md) | **→ TASKS #20** (不做) | not-applicable | — |
+| host-designated custom message types as user input | [CAP-45](capability/CAP-45-custom-message-types.md) | **→ TASKS #26** (延后) | applicable-with-constraint | needs a host to pass `userMessageCustomTypes` |
 
-CAP-45 was surfaced by the #326 post-merge review
-(`UPSTREAM-326-REVIEW.md` §Q3). Its record carries the re-open condition and the
-four future wiring sites; the verdict is `planned — blocked by real-consumer
-gate`, not a debt to pay off.
+## Not wired — go to the backlog, not here
 
-## Counts
+Anything not wired has **one** authoritative row in
+[TASKS.md §Backlog](TASKS.md), where the constraint and the re-open condition are
+written. Do not restate them here. Current not-wired capabilities and their rows:
 
-- **wired**: 31
-- **partial**: 1 (CAP-14: injection wired, authoring command rejected)
-- **deferred**: 1 (CAP-29)
-- **rejected**: 11 (CAP-07, 09, 10, 11, 12, 13, 30, 36, 37, 43, 44)
-- **planned**: 1 (CAP-45, new from upstream #326 — no consumer yet)
+| Capability | TASKS row | One-word state |
+|---|---|---|
+| `session_files` metadata | #4 | 延后 |
+| ephemeral review-session prune | #4 | 不做 |
+| custom message types as user input | #26 | 延后 |
+| skill discovery / migration | #2 | 不做 |
+| project memory axis | #7 | 不做 |
+| `/memory-pin` authoring | #9 | 不做 |
+| `/memory-insights` | #10 | 不做 |
+| `/memory-interview` | #13 | 不做 |
+| `/memory-switch-project` | #14 | 不做 |
+| `/learn-memory-tool` | #15 | 不做 |
+| `/memory-sync-markdown` | #16 | 不做 |
+| `/memory-preview-context` | #17 | 不做 |
+| prompt modes / `legacy-inject` | #19 | 不做 |
+| startup migration / repair | #20 | 不做 |
 
-"Wired" includes four capabilities whose entry point is a handle method rather
-than a TUI command (CAP-06, 08, 15) or a host port (CAP-39, 40) — the TUI form is
-inert in rpc, the capability is not.
+This list is a **navigational checklist only** — the row is the fact. If a row
+and this table disagree, the row wins.
 
 ## What each record must answer
 
-See [`capability/CAP-00-TEMPLATE.md`](capability/CAP-00-TEMPLATE.md). In short:
-what it does · whether the tenant model allows it (and the forced/drift/additive
-classification) · the fork's current state with `file:line` · the concrete gap ·
+See [`capability/CAP-00-TEMPLATE.md`](capability/CAP-00-TEMPLATE.md): what it
+does · whether the tenant model allows it (forced / drift / additive /
+not-applicable) · the fork's current state with `file:line` · the concrete gap ·
 the enablement knob and where it is read · the capability gained and the face it
 is measured on · the implementation chain · and, when not supported, the exact
-constraint.
+constraint (linking the TASKS row rather than restating the verdict).
 
 ## Adding a new upstream capability
 
 1. Diff the upstream capability surface (`src/tools/`, `src/handlers/`,
-   `src/index.ts` `pi.on(...)`, new `MemoryConfig` fields) against this table.
-2. Create `capability/CAP-NN-<slug>.md` from the template. Answer all eight
-   sections; do not write "TBD".
-3. Add a row to the table above, in the right group, with a link.
-4. Update `TASKS.md` with the backlog verdict if it is not already there.
+   `src/index.ts` `pi.on(...)`, new `MemoryConfig` fields).
+2. **Write the TASKS row first** — status, constraint, re-open condition. That is
+   the authority; everything else points at it.
+3. Create `capability/CAP-NN-<slug>.md` from the template. Implementation detail
+   and the wiring sites; no status adjudication.
+4. Add one line to the table above, in the right group, with a link and a
+   `→ TASKS #NN` pointer. If the capability is not wired, also add it to the
+   "Not wired" checklist.
 5. Register the new markdown file in `docs/fork/divergences.json` (`status:
    applied`, reason "fork-owned capability record") — the CI gate rejects an
    unregistered file, including docs.
 6. Run `npm run upstream:check:ci` and `npx tsx --test tests/fork/docs-sync.test.ts`.
-
-A new upstream release does not make a row stale by itself; the post-merge impact
-review (`skills/memory-wiring-design/wiring-verdict.md` §Post-merge impact review)
-decides which rows flip, and this index is updated in the same PR as that review.
 
 ## Relationship to the deep design records
 
@@ -143,19 +158,16 @@ Eleven capabilities have a pre-existing deep record (`SKILLS-WIRING-DESIGN`,
 `P4-TUNING-DESIGN`, `P5-STANDING-DESIGN`, `P6-SESSION-MAINTENANCE-DESIGN`,
 `P7-FLUSH-KNOBS-DESIGN`, `SESSION-SEARCH-DESIGN`, `SESSION-BACKFILL-DESIGN`,
 `SESSION-REINDEX-DESIGN`, `MEMORY-COMPACT-DESIGN`, `P2-OBSERVABILITY-DESIGN`,
-`TENANT-POOL-DESIGN`). Those records remain the implementation contract (call
-chains, impact surface, risks, tests). The CAP record is the **capability-level**
-summary: multi-tenant verdict, current state, gap, enablement, gained capability,
-and the "why not" when it applies. Neither duplicates the other — if a fact
-appears in both, the deep record wins and the CAP record links to it.
+`TENANT-POOL-DESIGN`). Those remain the implementation contract (call chains,
+impact surface, risks, tests). The CAP record is the capability-level summary and
+links to them; where a fact appears in both, the deep record wins.
 
-## Known gaps in this index (honest state)
+## Known gaps in this router (honest state)
 
-- CAP-37's `memoryMode: legacy-inject` still exists at the **store** layer
-  (`tests/scoped/compaction.test.ts` case 5 exercises the overflow-grace loop
-  under it); only the prompt-level mode is rejected.
-- CAP-26 covers the failure-age window; there is no separate aging pass over
-  ordinary memory entries, despite "memory aging" appearing in older prose.
-- CAP-29's cost/benefit analysis assumes `started_at` pruning is acceptable
-  (P6 §R5). If a product reports an early-pruned active session, that row must be
-  reopened — the record names the three re-open conditions.
+- The "Where the verdict lives" column is a manual pointer and can rot. It is not
+  machine-gated today; a wrong pointer is a documentation bug, not a status
+  change.
+- Several capabilities share one TASKS row (#4 covers `session_files`,
+  ephemeral prune, retention and recovery). That is deliberate — they were
+  assessed together — but it means "one capability, one row" is a target, not the
+  current state.

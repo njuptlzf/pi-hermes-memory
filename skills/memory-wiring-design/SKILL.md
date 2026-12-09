@@ -26,11 +26,14 @@ verdict — it produces `docs/fork/<TOPIC>-DESIGN.md` using
   fork-delta gate, not just a release** — run the post-merge impact review
   ([wiring-verdict.md](wiring-verdict.md) §Post-merge impact review): wired
   capabilities affected? what improved? newly wireable / new candidates? Then
-  sync **all three** docs in the same PR — `TASKS.md` (dated row),
-  `CAPABILITY-INDEX.md` (candidate row with a verdict + full CAP record), and the
-  CAP records of changed wired capabilities. Only then bump the version, and
-  only on a real upstream release (`<new-base>-scoped.1`). A red gate is the
-  upstream-ahead trigger, not a reason to register 13 phantom divergences.
+  sync the docs in the same PR, in this order — `TASKS.md` **first** (the
+  candidate becomes a backlog row with its verdict, named constraint and re-open
+  condition), then the `CAP-NN` record (implementation detail and wiring sites,
+  never a verdict), then one pointer line in `CAPABILITY-INDEX.md`. A candidate
+  whose only home is a CAP file is invisible; a candidate whose only home is
+  prose is worse. Only then bump the version, and only on a real upstream
+  release (`<new-base>-scoped.1`). A red gate is the upstream-ahead trigger, not
+  a reason to register phantom divergences.
 
 ## Four questions — answer all with code evidence
 

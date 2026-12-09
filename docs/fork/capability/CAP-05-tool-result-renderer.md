@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired |
+| **Verdict** | — (wired) — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable |
 | **Upstream surface** | `src/tools/shared-output-view.ts`, `src/tools/tool-result-views.ts` |
 | **Fork state today** | inherited automatically — every mounted tool passes `createSharedToolResultRenderer(...)` |

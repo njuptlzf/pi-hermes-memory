@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | wired — as `handle.listSkills()`, released `0.12.0-scoped.3` |
+| **Verdict** | TASKS #11 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (command inert; handle method instead) |
 | **Upstream surface** | `src/handlers/skills-command.ts:1261` (`registerSkillsCommand`) |
 | **Fork state today** | `handle.listSkills()` at `entry.ts:232` |
