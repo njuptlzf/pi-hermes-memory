@@ -173,11 +173,12 @@ links to them; where a fact appears in both, the deep record wins.
   ephemeral prune, retention and recovery). That is deliberate — they were
   assessed together — but it means "one capability, one row" is a target, not the
   current state.
-- `TASKS.md` carries state in more than one place (the backlog table, the
-  historical verdict table, and the Summary sentence). Rule ⑤ now checks the
-  Summary **both ways**; rule ⑦ reads state from the backlog table. Collapsing
-  the two tables into one was considered on 2026-12-09 and **not done**: the
-  verdict table holds 25 rows of historical narrative (including two different
-  entries for #8), so a physical merge would rewrite more than it protects.
-  The remaining gap — a hand-edited contradiction between the two tables — is
-  accepted rather than gated.
+- `TASKS.md` now has **one** state column: the old backlog table and the
+  separate verdict table were merged on 2026-12-09 (the verdict table held only
+  copies — the reasoning behind them already lives in the CAP records and the
+  `*-DESIGN.md` contracts). Rule ⑤ checks the Summary sentence against that
+  column in both directions; rule ⑦ reads the same column. #4 legitimately
+  carries two states (`延后 / 不做`) because two capabilities share the row.
+  The merge immediately exposed a latent error: #2 (skill *discovery*) had been
+  recorded as 已发布 in the old verdict table while its CAP record and backlog
+  cell said 不做 — it was fixed to 不做 as part of the merge.
