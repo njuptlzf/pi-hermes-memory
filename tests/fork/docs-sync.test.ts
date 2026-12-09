@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -190,6 +190,142 @@ test("规则⑤：TASKS.md 总结段的 延后 行号集合与逐行判定表一
   );
 });
 
+// --- rules ⑥⑦⑧: the documentation architecture (AGENTS.md §Documentation
+// architecture) says TASKS.md is the only writer of status; the index and the
+// CAP records only carry pointers. Without a guard, a pointer can rot into a
+// second source of truth and the reader gets two answers again — the exact
+// defect the refactor in #85 set out to remove. These rules are checkable in
+// one commit (all three files live here), so CI gates them.
+//
+// Shared parsers. Backlog row numbers come from the numbered table under
+// `## Backlog` in TASKS.md; verdict words come from the separate verdict table
+// (`| N | 延后 | reason |`). The backlog table's second column is a capability
+// name, not a verdict, so matching the verdict shape keeps the two apart.
+function backlogRowNumbers(tasksText: string): Set<number> {
+  const start = tasksText.indexOf("## Backlog");
+  const end = tasksText.indexOf("## Upstream sync review", start);
+  assert.ok(start >= 0 && end > start, "TASKS.md 缺 Backlog 节锚点——规则⑥空转即失效");
+  const rows = new Set<number>();
+  for (const line of tasksText.slice(start, end).split(/\r?\n/)) {
+    const m = line.match(/^\|\s*(\d+)\s*\|/);
+    if (m) rows.add(Number(m[1]));
+  }
+  assert.ok(rows.size >= 20, `Backlog 行号解析异常（仅 ${rows.size} 行）——守卫不可用`);
+  return rows;
+}
+
+/**
+ * State words per backlog row, taken from the backlog table itself (the
+ * authority) — not from the separate verdict table, which is an incomplete
+ * historical ledger. A row can be mixed (#4 carries both 延后 for session_files
+ * and 不做 for the ephemeral prune), so a Set per row is required.
+ */
+function backlogStates(tasksText: string, minRows = 10): Map<number, Set<string>> {
+  const start = tasksText.indexOf("## Backlog");
+  const end = tasksText.indexOf("## Upstream sync review", start);
+  assert.ok(start >= 0 && end > start, "TASKS.md 缺 Backlog 节锚点——规则⑦空转即失效");
+  const out = new Map<number, Set<string>>();
+  for (const line of tasksText.slice(start, end).split(/\r?\n/)) {
+    const m = line.match(/^\|\s*(\d+)\s*\|/);
+    if (!m) continue;
+    const states = out.get(Number(m[1])) ?? new Set<string>();
+    for (const word of ["延后", "不做"]) if (line.includes(word)) states.add(word);
+    if (states.size) out.set(Number(m[1]), states);
+  }
+  assert.ok(out.size >= minRows, `Backlog 状态词解析异常（仅 ${out.size} 行）——守卫不可用`);
+  return out;
+}
+
+/** Extracts every #N from pointer shapes like `→ TASKS #3/#4` or `TASKS #26 (延后)`. */
+function pointerRows(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/TASKS\s+((?:#\d+)(?:\/#\d+)*)/g)) {
+    for (const n of m[1]!.matchAll(/#(\d+)/g)) out.push(Number(n[1]));
+  }
+  return out;
+}
+
+test("规则⑥：索引里每个 TASKS #NN 指针都指向真实存在的 backlog 行", () => {
+  const index = read("docs/fork/CAPABILITY-INDEX.md");
+  const rows = backlogRowNumbers(read("docs/fork/TASKS.md"));
+  const refs = [...new Set(pointerRows(index))];
+  assert.ok(refs.length >= 10, "索引指针解析失败——规则⑥空转即失效");
+  const dangling = refs.filter((n) => !rows.has(n));
+  assert.deepEqual(
+    dangling,
+    [],
+    `索引指向不存在的 backlog 行：${dangling.map((n) => "#" + n).join(", ")}——行号写错或行被删，改索引指针（权威是 TASKS）`,
+  );
+});
+
+test("规则⑦：索引 Not wired 清单的状态词与 TASKS 逐行判定一致", () => {
+  const index = read("docs/fork/CAPABILITY-INDEX.md");
+  const tasks = read("docs/fork/TASKS.md");
+  const start = index.indexOf("## Not wired");
+  const end = index.indexOf("## What each record", start);
+  assert.ok(start >= 0 && end > start, "索引缺 Not wired 节锚点——规则⑦空转即失效");
+  const states = backlogStates(tasks);
+
+  const mismatches: string[] = [];
+  let checked = 0;
+  for (const line of index.slice(start, end).split(/\r?\n/)) {
+    const m = line.match(/^\|[^|]*\|\s*#(\d+)\s*\|\s*(延后|不做)\s*\|/);
+    if (!m) continue;
+    checked++;
+    const row = Number(m[1]);
+    const claimed = m[2]!;
+    const actual = states.get(row);
+    assert.ok(actual, `Not wired 清单 #${row} 在 TASKS backlog 表里没有 延后/不做 状态词`);
+    // Mixed rows (#4) legitimately carry several states — check that the
+    // index's claim is among them, not that it is the only one.
+    if (!actual.has(claimed)) {
+      mismatches.push(`#${row}: 索引=${claimed}, TASKS=${[...actual].join("/")}`);
+    }
+  }
+  assert.ok(checked >= 10, `Not wired 清单解析异常（仅 ${checked} 行）——守卫不可用`);
+  assert.deepEqual(
+    mismatches,
+    [],
+    `索引状态词与 TASKS backlog 表矛盾：${mismatches.join("; ")}——backlog 行是权威，改索引`,
+  );
+});
+
+test("规则⑧：每个 CAP 记录的 Verdict 指针与索引指向同一 backlog 行", () => {
+  const index = read("docs/fork/CAPABILITY-INDEX.md");
+  const capDir = path.join(REPO, "docs/fork/capability");
+
+  // Index main table: `| ... | [CAP-NN](...) | POINTER | ... |`.
+  const indexed = new Map<string, number[]>();
+  for (const line of index.split(/\r?\n/)) {
+    const m = line.match(/^\|.*?\[(CAP-\d+)\]\([^)]*\)\s*\|\s*([^|]*)\|/);
+    if (!m) continue;
+    indexed.set(m[1]!, pointerRows(m[2]!));
+  }
+  assert.ok(indexed.size >= 40, `索引 CAP 行解析异常（仅 ${indexed.size} 行）——守卫不可用`);
+
+  // CAP-00 is the template, not a capability record — its Verdict cell is
+  // explanatory prose ("→ TASKS #NN" as a placeholder), not a real pointer.
+  const files = readdirSync(capDir).filter((f) => /^CAP-0[1-9]\d*.*\.md$/.test(f));
+  const mismatches: string[] = [];
+  for (const file of files) {
+    const id = file.match(/CAP-\d+/)![0];
+    const expected = indexed.get(id);
+    assert.ok(expected, `CAP 记录 ${id} 不在索引表里——新增记录必须先加入索引`);
+    const text = readFileSync(path.join(capDir, file), "utf8");
+    const line = text.match(/^\|\s*\*\*Verdict\*\*\s*\|\s*([^|]*)\|/m);
+    assert.ok(line, `${file} 缺 **Verdict** 指针行——模板要求每个记录都有`);
+    const actual = pointerRows(line[1]!);
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      mismatches.push(`${id}: 索引=${expected.join(",") || "wired"}, 记录=${actual.join(",") || "wired"}`);
+    }
+  }
+  assert.deepEqual(
+    mismatches,
+    [],
+    `CAP Verdict 指针与索引不一致：${mismatches.join("; ")}——两边都只是指针，改到与 TASKS 行一致`,
+  );
+});
+
 // --- self-check: the guard itself catches drift (agent-chat rule ④⑤ pattern) ---
 test("守卫自检：版本锚点匹配器真的抓得到漂移，正常文本要放过", () => {
   // A stale provider line must parse.
@@ -212,7 +348,33 @@ test("守卫自检：版本锚点匹配器真的抓得到漂移，正常文本�
   const scoped = [...hdr.matchAll(/`v(\d+\.\d+\.\d+-scoped\.\d+)`/g)].map((m) => m[1]);
   assert.deepEqual(scoped, ["0.12.0-scoped.1"], "只匹配 fork 线，纯 upstream 版本不掺和");
   // Files the guard reads must all exist (anchor survival).
-  for (const f of ["package.json", "src/scoped/provider.ts", "CHANGELOG.md", "docs/fork/TASKS.md"]) {
+  for (const f of [
+    "package.json", "src/scoped/provider.ts", "CHANGELOG.md", "docs/fork/TASKS.md",
+    "docs/fork/CAPABILITY-INDEX.md", "docs/fork/capability/CAP-45-custom-message-types.md",
+  ]) {
     assert.ok(existsSync(path.join(REPO, f)), `对账锚点文件缺失：${f}`);
   }
+});
+
+test("守卫自检：指针解析器真的抓得到悬空行号与状态漂移", () => {
+  // pointerRows handles the three shapes actually used by the docs:
+  // a single row, a `TASKS #3/#4` pair, and a bolded pointer with a state tag.
+  assert.deepEqual(pointerRows("→ TASKS #3"), [3]);
+  assert.deepEqual(pointerRows("→ TASKS #3/#4"), [3, 4]);
+  assert.deepEqual(pointerRows("**→ TASKS #26** (延后)"), [26]);
+  assert.deepEqual(pointerRows("— (wired)"), [], "wired 无行号，不可误报");
+  // A dangling reference is detected, not silently skipped by an empty parse.
+  const rows = new Set([1, 2, 3]);
+  const dangling = pointerRows("→ TASKS #999").filter((n) => !rows.has(n));
+  assert.deepEqual(dangling, [999], "悬空指针必须被抓到");
+  // Mixed rows (#4) keep both state words; losing one was a real bug found
+  // while writing rule ⑦ (Map overwrite, not Set merge).
+  const tasks = [
+    "## Backlog",
+    "| 4 | Mixed | cell with 不做 for prune | note |",
+    "| 4 | 延后 | verdict row | reason |",
+    "## Upstream sync review",
+  ].join("\n");
+  const states = backlogStates(tasks, 1);
+  assert.deepEqual([...states.get(4)!].sort(), ["不做", "延后"], "同一行的两种状态都要保留");
 });
