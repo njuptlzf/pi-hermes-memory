@@ -148,24 +148,23 @@ test("规则⑤：TASKS.md 总结段的 延后 行号集合与逐行判定表一
   const text = read("docs/fork/TASKS.md");
   const lines = text.split(/\r?\n/);
 
-  // Verdict table rows: `| N | **VERDICT** | …`. Classify by the FIRST state
-  // word in the cell, not by a loose `includes`: a released row can describe
-  // why an old 延后 verdict was wrong (#1), and a loose match would put it in
-  // both sets. That ambiguity is exactly what hid #26 from this rule — the
-  // deferred set was collected but never used in an assertion.
+  // Merged backlog rows: `| N | Status | Candidate | …`. The Status cell is
+  // the single authority (the old separate verdict table was folded in on
+  // 2026-12-09). Classify by the first state word so a prose cell can mention
+  // an old 延后 verdict without being mistaken for the current state.
   const released = new Set<number>();
   const deferred = new Set<number>();
   for (const line of lines) {
     const m = line.match(/^\|\s*(\d+)\s*\|\s*([^|]+)\|/);
     if (!m) continue;
     const n = Number(m[1]);
-    const verdict = m[2]!;
-    const first = verdict.match(/(已发布|已实现|DONE|延后|不做)/)?.[1];
+    const status = m[2]!;
+    const first = status.match(/(已发布|已实现|DONE|延后|不做)/)?.[1];
     if (first === undefined) continue;
     if (/^(已发布|已实现|DONE)/.test(first)) released.add(n);
     else if (first === "延后") deferred.add(n);
   }
-  assert.ok(released.size > 0 && deferred.size > 0, "判定表锚点解析失败——规则⑤空转即失效");
+  assert.ok(released.size > 0 && deferred.size > 0, "Status 列解析失败——规则⑤空转即失效");
 
   // Summary paragraph: the sentence(s) starting at "remaining 延后 rows are".
   const start = lines.findIndex((l) => /remaining 延后 rows are/.test(l));
@@ -231,10 +230,12 @@ function backlogRowNumbers(tasksText: string): Set<number> {
 }
 
 /**
- * State words per backlog row, taken from the backlog table itself (the
- * authority) — not from the separate verdict table, which is an incomplete
- * historical ledger. A row can be mixed (#4 carries both 延后 for session_files
- * and 不做 for the ephemeral prune), so a Set per row is required.
+ * State words per backlog row, read from the dedicated Status column of the
+ * single merged table (the authority). The old shape had state scattered in
+ * prose and a separate verdict table; both were collapsed 2026-12-09 so there
+ * is exactly one cell to trust. A Set per row is kept because #4 legitimately
+ * carries two not-wired capabilities (延后 session_files + 不做 ephemeral prune)
+ * under one backlog number — its Status cell records that as "延后 / 不做".
  */
 function backlogStates(tasksText: string, minRows = 10): Map<number, Set<string>> {
   const start = tasksText.indexOf("## Backlog");
@@ -242,13 +243,14 @@ function backlogStates(tasksText: string, minRows = 10): Map<number, Set<string>
   assert.ok(start >= 0 && end > start, "TASKS.md 缺 Backlog 节锚点——规则⑦空转即失效");
   const out = new Map<number, Set<string>>();
   for (const line of tasksText.slice(start, end).split(/\r?\n/)) {
-    const m = line.match(/^\|\s*(\d+)\s*\|/);
+    // `| N | STATUS | Candidate | …` — the second cell is the authority.
+    const m = line.match(/^\|\s*(\d+)\s*\|\s*([^|]*?)\s*\|/);
     if (!m) continue;
-    const states = out.get(Number(m[1])) ?? new Set<string>();
-    for (const word of ["延后", "不做"]) if (line.includes(word)) states.add(word);
+    const states = new Set<string>();
+    for (const word of ["延后", "不做"]) if (m[2]!.includes(word)) states.add(word);
     if (states.size) out.set(Number(m[1]), states);
   }
-  assert.ok(out.size >= minRows, `Backlog 状态词解析异常（仅 ${out.size} 行）——守卫不可用`);
+  assert.ok(out.size >= minRows, `Backlog Status 列解析异常（仅 ${out.size} 行）——守卫不可用`);
   return out;
 }
 
@@ -387,10 +389,12 @@ test("守卫自检：指针解析器真的抓得到悬空行号与状态漂移",
   // while writing rule ⑦ (Map overwrite, not Set merge).
   const tasks = [
     "## Backlog",
-    "| 4 | Mixed | cell with 不做 for prune | note |",
-    "| 4 | 延后 | verdict row | reason |",
+    "| # | Status | Candidate | note |",
+    "| 4 | 延后 / 不做 | Mixed capability | note |",
+    "| 26 | 延后 | Single state | note |",
     "## Upstream sync review",
   ].join("\n");
   const states = backlogStates(tasks, 1);
   assert.deepEqual([...states.get(4)!].sort(), ["不做", "延后"], "同一行的两种状态都要保留");
+  assert.deepEqual([...states.get(26)!], ["延后"], "单一状态照常解析");
 });

@@ -41,7 +41,7 @@ won). The rule that came out of it: **each kind of fact has exactly one writer.*
                       ┌──────────────────────────────────────┐
                       │ TASKS.md   ← THE AUTHORITY           │
                       │ status · schedule · commit hash      │
-                      │ Done rows + Backlog rows 1..N        │
+                      │ ONE Status column, Backlog rows 1..N │
                       │ each row: verdict · constraint       │
                       │             · re-open condition      │
                       └──────────────────────────────────────┘
