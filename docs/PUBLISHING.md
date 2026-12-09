@@ -174,7 +174,9 @@ In order, on the release branch:
    - the "Official npm state" line is left for step 6 (it is registry state, not repo state).
 4. `npx tsx --test tests/fork/docs-sync.test.ts` must be green — it asserts rules ①–⑤
    (package.json↔PROVIDER_VERSION↔CHANGELOG↔TASKS header tag are one version; summary
-   prose does not contradict the verdict table). It cannot
+   prose does not contradict the verdict table). As of 2026-12-09 the suite also
+   runs rules ⑥–⑧ (index/backlog pointers, Not-wired states, CAP Verdicts) and two
+   parser self-checks — 10 tests total. It cannot
    see npm dist-tags, which is exactly why step 3 updates the header and step 6 verifies
    the registry separately.
 5. Commit, tag `v<version>`, then `node scripts/publish-scoped.mjs` (guards version

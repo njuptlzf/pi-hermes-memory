@@ -148,9 +148,11 @@ test("规则⑤：TASKS.md 总结段的 延后 行号集合与逐行判定表一
   const text = read("docs/fork/TASKS.md");
   const lines = text.split(/\r?\n/);
 
-  // Verdict table rows: `| N | **VERDICT** | …` — a released/landed row is one
-  // whose verdict cell contains 已发布/已实现/DONE. A row counted as deferred
-  // must literally contain 延后 and none of those markers.
+  // Verdict table rows: `| N | **VERDICT** | …`. Classify by the FIRST state
+  // word in the cell, not by a loose `includes`: a released row can describe
+  // why an old 延后 verdict was wrong (#1), and a loose match would put it in
+  // both sets. That ambiguity is exactly what hid #26 from this rule — the
+  // deferred set was collected but never used in an assertion.
   const released = new Set<number>();
   const deferred = new Set<number>();
   for (const line of lines) {
@@ -158,8 +160,10 @@ test("规则⑤：TASKS.md 总结段的 延后 行号集合与逐行判定表一
     if (!m) continue;
     const n = Number(m[1]);
     const verdict = m[2]!;
-    if (/已发布|已实现|DONE/.test(verdict)) released.add(n);
-    else if (/延后/.test(verdict)) deferred.add(n);
+    const first = verdict.match(/(已发布|已实现|DONE|延后|不做)/)?.[1];
+    if (first === undefined) continue;
+    if (/^(已发布|已实现|DONE)/.test(first)) released.add(n);
+    else if (first === "延后") deferred.add(n);
   }
   assert.ok(released.size > 0 && deferred.size > 0, "判定表锚点解析失败——规则⑤空转即失效");
 
@@ -182,11 +186,23 @@ test("规则⑤：TASKS.md 总结段的 延后 行号集合与逐行判定表一
   const enumPart = summary.split("—")[0] ?? "";
   for (const m of enumPart.matchAll(/#(\d+)/g)) listed.add(Number(m[1]));
 
+  // Direction 1 (the original rule): the summary must not claim a released
+  // row is still deferred.
   const contradiction = [...listed].filter((n) => released.has(n));
   assert.deepEqual(
     contradiction,
     [],
     `总结段把已落地的行仍列为 延后：${contradiction.map((n) => "#" + n).join(", ")}——逐行判定表为准，修总结段（或表本身改错了）`,
+  );
+  // Direction 2 (the missing half): every deferred row must appear in the
+  // summary. Without this, adding a new 延后 row (e.g. #26 from upstream #326)
+  // leaves the summary silently stale and the rule still passes. This is the
+  // exact drift the rule exists to prevent — it was only checking one way.
+  const missing = [...deferred].filter((n) => !listed.has(n));
+  assert.deepEqual(
+    missing,
+    [],
+    `总结段漏列延后行：${missing.map((n) => "#" + n).join(", ")}——判定表为准，把新延后行加进 "remaining 延后 rows are" 那句`,
   );
 });
 

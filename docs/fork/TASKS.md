@@ -258,7 +258,7 @@ cleanup flipped 2026-11-30 to 不做: a seam test proved the upstream predicate
 (`NOT EXISTS(session_files)` + content LIKE wrapper at start) matches an ordinary
 host-supplied user message on the tenant mirror, so wiring it would delete real
 conversations — a data-loss defect, not a noop (row #4's cell carries the locators).
-The remaining 延后 rows are #4 (`session_files` only; ephemeral moved to 不做). #25 (flush knobs) left the 延后
+The remaining 延后 rows are #4 (`session_files` only; ephemeral moved to 不做) and #26 (custom message types, blocked by the real-consumer gate). #25 (flush knobs) left the 延后
 set on 2026-12-07 — implemented per `P7-FLUSH-KNOBS-DESIGN.md` §2, awaiting release; that design's §6 records the
 as-built sites and the 11/11 test evidence.
 #1/#2/#11 shipped in `0.12.0-scoped.3` (PR #73), #16 moved to 不做 on the provider-swap gate, and #24 (the config-switch audit that produced both) is DONE — its two dead-key findings fixed in PR #77. #12 and #18 left the 延后 set when they shipped in

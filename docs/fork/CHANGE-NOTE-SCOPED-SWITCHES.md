@@ -58,7 +58,8 @@ Notable scope decisions:
 - **F3 (fix + rerun)**: the three source edits above → `skills.test.ts` 6/6
   green → scoped regression 48/48 (`tenant-pool`, `session-search`,
   `multi-tenant`, `prompt-blocks`, `provider`) → `npm run check` →
-  docs-sync 6/6 → `upstream:check:ci` green → full suite 82/82 files.
+  docs-sync 6/6 (as of 2026-12-07; later grew to 10/10 with rules ⑥–⑧) →
+  `upstream:check:ci` green → full suite 82/82 files (83/83 after upstream #326).
   CI all five checks green, merged squash.
 
 ## 4. Host-visible consequences
