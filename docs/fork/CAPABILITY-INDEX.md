@@ -173,3 +173,11 @@ links to them; where a fact appears in both, the deep record wins.
   ephemeral prune, retention and recovery). That is deliberate — they were
   assessed together — but it means "one capability, one row" is a target, not the
   current state.
+- `TASKS.md` carries state in more than one place (the backlog table, the
+  historical verdict table, and the Summary sentence). Rule ⑤ now checks the
+  Summary **both ways**; rule ⑦ reads state from the backlog table. Collapsing
+  the two tables into one was considered on 2026-12-09 and **not done**: the
+  verdict table holds 25 rows of historical narrative (including two different
+  entries for #8), so a physical merge would rewrite more than it protects.
+  The remaining gap — a hand-edited contradiction between the two tables — is
+  accepted rather than gated.
