@@ -31,6 +31,71 @@ This repository is the scoped fork of `pi-hermes-memory`: Hermes-style persisten
 
 Read the tracker before deciding what to work on next. Do not keep task status in this file.
 
+### Documentation architecture — one authority, everything else points at it
+
+Added 2026-12-09 after a reader could get three different answers for one
+capability (`session_files` was described in three places and no file said which
+won). The rule that came out of it: **each kind of fact has exactly one writer.**
+
+```
+                      ┌──────────────────────────────────────┐
+                      │ TASKS.md   ← THE AUTHORITY           │
+                      │ status · schedule · commit hash      │
+                      │ Done rows + Backlog rows 1..N        │
+                      │ each row: verdict · constraint       │
+                      │             · re-open condition      │
+                      └──────────────────────────────────────┘
+                                │  writes "→ TASKS #NN" (pointer, never a copy)
+                                ▼
+                         ┌──────┴───────┐
+                         ▼              ▼
+   ┌──────────────────────────┐             ┌────────────────────────────────┐
+   │ CAPABILITY-INDEX.md      │ links to    │ capability/CAP-NN-*.md         │
+   │ ROUTER — writes nothing  │             │ IMPLEMENTATION DETAIL          │
+   │ capability name          │             │ file:line · call chain         │
+   │   → TASKS row            │             │  · risks · tests               │
+   │   → CAP record           │             │ does NOT adjudicate status     │
+   │ multi-tenant · enablement│             │                                │
+   └──────────────────────────┘             └────────────────────────────────┘
+                                            │ links to
+                                            ▼
+                                            ┌────────────────────────────────┐
+                                            │ *-DESIGN.md  (11)              │
+                                            │ IMPLEMENTATION CONTRACT        │
+                                            │ call chain · impact surface    │
+                                            │  · risks · test cases          │
+                                            │ stable; rarely edited          │
+                                            └────────────────────────────────┘
+
+  Rules layer (changes almost never):  skills/memory-wiring-design/{SKILL,
+  wiring-verdict, fork-landing, design-record-template}.md  +  UPSTREAM-MAPPING.md
+  Archive (evidence, not an index):    UPSTREAM-<n>-REVIEW.md  (one per sync)
+
+  Layer counts: 1 authority · 1 router · 46 capability records · 11 design
+  records · 4 rule docs.  On an upstream sync you edit: one TASKS row, one index
+  pointer, and (only for a new/changed capability) one CAP record -- not the pile.
+```
+
+The three precedence rules that make this hold:
+
+1. **Status questions → `TASKS.md`.** It is the only file allowed to say
+   `wired` / `延后` / `不做`, and the only place a re-open condition is written.
+   AGENTS.md itself is the top-level statement of this; the diagram is how the
+   rest of the docs obey it.
+2. **Implementation questions → `capability/CAP-NN.md`**, which links to the
+   `*-DESIGN.md` contract when one exists. A CAP record stating a verdict is a
+   defect: it becomes a second source of truth the moment the row changes.
+3. **"Which capability is which" → `CAPABILITY-INDEX.md`.** It may restate stable
+   properties (multi-tenant applicability, enablement knob) but never a verdict,
+   a constraint or a why-not paragraph. If a pointer and its target disagree, the
+   target is right and the pointer is a bug.
+
+The sync order in `skills/memory-wiring-design/wiring-verdict.md` §Post-merge
+impact review is the mechanical form of this: **TASKS row first**, then the CAP
+record, then the index pointer — writing them in the opposite order is how a
+second source of truth starts. A candidate whose only home is a CAP file is
+invisible; one whose only home is prose is worse.
+
 When asked "what's next", answer only from that tracker. Roadmap and proposal docs (for example `docs/0.7/PROPOSAL.md` and `docs/ROADMAP.md`) describe possible future work; mention them only when explicitly asked, and label them as not current work.
 
 ## Commands
