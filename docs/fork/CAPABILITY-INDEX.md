@@ -6,8 +6,9 @@
 > [`TASKS.md`](TASKS.md); the rules for wiring at all live in
 > [`WIRING-CONTRACT.md`](WIRING-CONTRACT.md) and [`WIRING-RATIONALE.md`](WIRING-RATIONALE.md).
 
-Last reconciled: 2026-12-08 at `faf90a1`, fork line `0.12.0-scoped.4`,
-upstream base `0.12.0`.
+Last reconciled: 2026-12-09 at `fe1cb3f`, fork line `0.12.0-scoped.4`,
+upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
+#326 — see `UPSTREAM-326-REVIEW.md`).
 
 ## How to read this
 
@@ -91,6 +92,14 @@ upstream base `0.12.0`.
 | [CAP-42](capability/CAP-42-observability.md) | observability metrics | wired | applicable | `ctx.onMetric`, `ctx.traceId` |
 | [CAP-43](capability/CAP-43-skill-discovery.md) | skill discovery / migration | **rejected** | not-applicable | — |
 | [CAP-44](capability/CAP-44-startup-migration.md) | startup migration / repair | **rejected** | not-applicable | — |
+| CAP-45 | host-designated custom message types count as user input | **planned** — new from upstream #326 | applicable-with-constraint | needs a host to pass `userMessageCustomTypes` |
+
+CAP-45 has no record yet: the post-merge review
+(`UPSTREAM-326-REVIEW.md` §Q3) records the feasibility/worth verdict, the four
+future wiring sites (`review-flush.ts:97`, `correction.ts:101`, `session-search.ts`
+shims, `tenant-core.ts:146`), and the reason it is not wired today (no consumer
+at agent-chat HEAD `0ea8bd2`). Write the full CAP record when the re-open
+condition is met, not before.
 
 ## Counts
 
@@ -98,6 +107,7 @@ upstream base `0.12.0`.
 - **partial**: 1 (CAP-14: injection wired, authoring command rejected)
 - **deferred**: 1 (CAP-29)
 - **rejected**: 11 (CAP-07, 09, 10, 11, 12, 13, 30, 36, 37, 43, 44)
+- **planned**: 1 (CAP-45, new from upstream #326 — no consumer yet)
 
 "Wired" includes four capabilities whose entry point is a handle method rather
 than a TUI command (CAP-06, 08, 15) or a host port (CAP-39, 40) — the TUI form is

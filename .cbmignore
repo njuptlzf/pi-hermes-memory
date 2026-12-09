@@ -1,0 +1,9 @@
+# scratch / temp trees
+.temp/  tmp/  temp-*/  .scratch/
+# agent / editor state dirs
+.claude/  .qoder/  .cursor/  .vscode/  .idea/  .agents/  .swarm/  .workbuddy/
+# generated code
+gen/  generated/  api/gen/  api/pb/  web/gen/
+# build output, deps, archives
+dist/  build/  out/  target/  bin/  node_modules/  vendor/
+*.tgz  *.zip  *.tar.gz
