@@ -164,9 +164,11 @@ links to them; where a fact appears in both, the deep record wins.
 
 ## Known gaps in this router (honest state)
 
-- The "Where the verdict lives" column is a manual pointer and can rot. It is not
-  machine-gated today; a wrong pointer is a documentation bug, not a status
-  change.
+- The "Where the verdict lives" column is maintained by hand, but **drift is
+  machine-gated**: `tests/fork/docs-sync.test.ts` rules ⑥/⑦/⑧ check that each
+  `→ TASKS #NN` points at a real backlog row, that "Not wired" states agree with
+  the backlog, and that every CAP record's `**Verdict**` matches the index. A
+  wrong pointer fails CI on the PR that introduces it.
 - Several capabilities share one TASKS row (#4 covers `session_files`,
   ephemeral prune, retention and recovery). That is deliberate — they were
   assessed together — but it means "one capability, one row" is a target, not the

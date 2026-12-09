@@ -88,7 +88,9 @@ The three precedence rules that make this hold:
 3. **"Which capability is which" → `CAPABILITY-INDEX.md`.** It may restate stable
    properties (multi-tenant applicability, enablement knob) but never a verdict,
    a constraint or a why-not paragraph. If a pointer and its target disagree, the
-   target is right and the pointer is a bug.
+   target is right and the pointer is a bug. Rules ⑥/⑦/⑧ in
+   `tests/fork/docs-sync.test.ts` machine-gate exactly this: dangling row
+   numbers, state-word contradictions and mismatched CAP pointers fail CI.
 
 The sync order in `skills/memory-wiring-design/wiring-verdict.md` §Post-merge
 impact review is the mechanical form of this: **TASKS row first**, then the CAP

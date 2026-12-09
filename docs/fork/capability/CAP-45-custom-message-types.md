@@ -6,7 +6,7 @@
 | **Upstream surface** | `src/user-message.ts` (`projectUserMessage`, `userMessageFromEntry`), `MemoryConfig.userMessageCustomTypes` (`types.ts:151`) |
 | **Fork state today** | engine merged (PR #83), **not wired** — all fork call sites keep the old arity |
 | **Enablement** | n/a until a host passes `ctx.config.userMessageCustomTypes` |
-| **Verdict** | **not here** — see `TASKS.md` backlog row #26. This record carries implementation detail only; it does not decide status. |
+| **Verdict** | TASKS #26 (延后) — pointer only; the fact lives in `TASKS.md`. |
 | **Design record** | `docs/fork/UPSTREAM-326-REVIEW.md` §Q3 |
 
 ## 1. What it does
