@@ -93,7 +93,9 @@ The three precedence rules that make this hold:
    numbers, state-word contradictions and mismatched CAP pointers fail CI.
    Rule ⑨ additionally rejects a shipped row whose description still reads like
    an unwired one, unless the old wording is marked as history
-   (`接线前(date): … 现状: …`).
+   (`接线前(date): … 现状: …`). Rule ⑩ requires a `可接` row to name its wiring
+   site and a `split` row to state every sub-surface verdict — a verdict with no
+   obligation attached is a label, which is how #2's wireable half went missing.
 
 The sync order in `skills/memory-wiring-design/wiring-verdict.md` §Post-merge
 impact review is the mechanical form of this: **TASKS row first**, then the CAP

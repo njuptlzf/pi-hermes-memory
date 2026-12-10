@@ -128,8 +128,22 @@ dated TASKS row **and** the index update (step 4) both exist — not when CI is 
    **Every surfaced candidate must be judged on the spot with BOTH gates** — the
    provider-swap counterfactual and the real-consumer check. Record the verdict in
    the row: `wire` / `planned — blocked by <named gate>` / `not-applicable —
-   <named constraint>`. A bare "new todo" row is a defect: it turns an engine
-   change into an unearned work item and the next reader will treat it as a debt.
+   <named constraint>` / `split — <per-sub-surface verdicts>`. A bare "new todo"
+   row is a defect: it turns an engine change into an unearned work item and the
+   next reader will treat it as a debt.
+   **Check the surface count before choosing a verdict.** One upstream file often
+   carries several unrelated sub-surfaces (a runtime hook + a startup migration, a
+   handler + its legacy path cleanup). Collapsing them into one `not-applicable`
+   silently discards whichever half was expressible — that is how #2 sat as
+   "不做" for a release while `resources_discover` was wireable all along
+   (`WIRING-CONTRACT.md` §3.3 rule 6). If the sub-surfaces disagree, the verdict
+   is `split`, and the row must state each side plus its reason type
+   (`forced` / `additive` / `policy-shaped` / `no-consumer`).
+   **Never infer "unreachable" from a host-source search.** Ask whether the
+   *runtime* fires the path. `resources_discover` is emitted by Pi at
+   `agent-session.js:1670` on every session start; grepping the host repo finds
+   nothing because the string lives in the runtime. A failed grep is evidence
+   about the grep, not about reachability.
 4. **Sync the docs — one authority + pointers, in the same PR.** The writing
    order matters: the TASKS row is the fact; the index and the CAP record point
    at it. Writing them in the opposite order is how a second source of truth

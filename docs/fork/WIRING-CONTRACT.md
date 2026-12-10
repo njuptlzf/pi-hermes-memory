@@ -95,7 +95,22 @@ host 侧的契约形态与调用点由 host 仓库自己的接线文档负责；
 4. 若能表达 → **接线**；缺注入字段 → 照常声明为接线的一部分，**不是 blocker**。
 5. 仅当命中 forced 约束且**无等价注入** → 才可标"不做"或"延后"，并在
    `TASKS.md` 写出具体约束，而不是只写"host 不支持"。
-6. **走到 host 契约变更那一步之前，先过通用性闸**（2026-11-26 用户明确）：
+6. **一个上游能力有多个子面时，必须逐子面判定——不得整体打包**
+   （2026-12-10 用户明确，起因 #2）。一个 upstream 文件/hook 常同时承载
+   可以表达的部分和被 forced 约束封死的部分。把两者合并成一个"不做"，
+   会静默丢弃可接的那一半，而且理由会写成"属于 host 的职责"这类**未经
+   证实的断言**。做法：
+   - 先枚举子面（每个 hook / 每个函数 / 每条启动路径各算一个）。
+   - 每个子面独立给出 verdict + 理由类型：`forced`（无等价注入）/
+     `additive`（可表达，无需 host 字段）/ `policy-shaped`（需 host 契约，
+     走第 7 条通用性闸）/ `no-consumer`（可表达但无真实消费者）。
+   - `TASKS.md` 那一行可以只占一个编号，但 Status 必须写 `可接`/`split`
+     并在描述列逐子面列出结论；全子面都 forced 才可整体标"不做"。
+   - **判定依据必须是"运行时是否真的触发该路径"，不是"host 源码里能否
+     搜到该字符串"**。#2 的反面教材：`resources_discover` 由 Pi 运行时在
+     `agent-session.js:1670` 每次 session 启动时触发，host 源码搜不到它，
+     却被当成"host 不管所以不接"的证据。
+7. **走到 host 契约变更那一步之前，先过通用性闸**（2026-11-26 用户明确）：
    判据不是字段的出身，而是**能否用宿主期望的行为语言重述、且对其他 provider 仍可
    conformance 判定**。重述成功（如 retention → "N 天前的会话原文不再可检索"）→
    才可提请 host 仓库评估契约扩展，且必须用 provider 无关的语言命名并配 capability
@@ -128,7 +143,8 @@ host 侧的契约形态与调用点由 host 仓库自己的接线文档负责；
 | **`session_files` 增量元数据**（#4 残项，可接） | 上游 `needsBackfill` 靠文件 mtime，租户没有文件根 | 把 `updatedAt` 写入 `mtime_ms` 等价信号，或直接走 cursor | 已索引会话不重复写，变更会话按时间戳更新 |
 | **孤儿会话清理**（#4 残项，需重定义） | 子进程 review 留下的 prompt 临时会话（上游 marker）在租户里无对应物 | 等价实现改为清理 `list()` 之外且无 cursor 的行（reconcile 已覆盖一半） | host 删除会话后，租户索引不留幽灵行 |
 | **崩溃恢复 sidecar 维护**（#4 残项，受 forced 约束） | `runRecoveryMaintenance` 扫 `globalDir`/`projectsRoot`，租户无 project 轴 | 改为对注入的 tenant roots 做维护；DB 损坏恢复另走 `withCorruptionRecovery` | 进程崩在写盘中途，下次 open 能恢复而不污染别的租户 |
-| **程序化技能 skill_manage**（#1 延后，可接） | 多步流程只能靠记忆文本，没有可执行过程 | 租户级 skill root（host 注入路径）+ 注册工具 | "每次部署走这套检查清单"变成可复用技能 |
+| **程序化技能 skill_manage**（#1 已接 `0.12.0-scoped.3`） | 多步流程只能靠记忆文本，没有可执行过程 | 租户级 skill root（host 注入路径）+ 注册工具 | "每次部署走这套检查清单"变成可复用技能 |
+| **技能发现 `resources_discover`**（#2 拆判：discovery 可接 / migration 不做） | 技能只经 `skill_manage` 可达，Pi 自身资源枚举里看不到；渲染"可用技能"的宿主会显示空 | 注册 `pi.on("resources_discover")` 返回 `{ skillPaths: [layout.skillsDir] }`，由 runtime 加载 | 宿主技能面板列出该租户实际的技能 |
 | **project 轴**（#7 不做，forced） | —— | —— | host 刻意移除共享维度，重加会破坏隔离；这是合法的"不做" |
 
 注意最后两行的对比：**#1 与 #7 的差别不是"host 当前支不支持"，而是"能否在
