@@ -91,6 +91,9 @@ The three precedence rules that make this hold:
    target is right and the pointer is a bug. Rules ⑥/⑦/⑧ in
    `tests/fork/docs-sync.test.ts` machine-gate exactly this: dangling row
    numbers, state-word contradictions and mismatched CAP pointers fail CI.
+   Rule ⑨ additionally rejects a shipped row whose description still reads like
+   an unwired one, unless the old wording is marked as history
+   (`接线前(date): … 现状: …`).
 
 The sync order in `skills/memory-wiring-design/wiring-verdict.md` §Post-merge
 impact review is the mechanical form of this: **TASKS row first**, then the CAP

@@ -168,7 +168,11 @@ links to them; where a fact appears in both, the deep record wins.
   machine-gated**: `tests/fork/docs-sync.test.ts` rules ⑥/⑦/⑧ check that each
   `→ TASKS #NN` points at a real backlog row, that "Not wired" states agree with
   the backlog, and that every CAP record's `**Verdict**` matches the index. A
-  wrong pointer fails CI on the PR that introduces it.
+  wrong pointer fails CI on the PR that introduces it. Rule ⑨ covers the other
+  half of the same disease: a row whose Status says shipped while its
+  description still says "not mounted" fails unless the old text is marked as
+  history (`接线前(date): … 现状: …`). #1/#5/#8 were exactly that and were fixed
+  in the same change.
 - Several capabilities share one TASKS row (#4 covers `session_files`,
   ephemeral prune, retention and recovery). That is deliberate — they were
   assessed together — but it means "one capability, one row" is a target, not the
