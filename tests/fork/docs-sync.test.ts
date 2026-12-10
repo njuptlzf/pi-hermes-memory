@@ -393,6 +393,47 @@ test("规则⑨：已发布/已实现行的描述列不得残留未标注历史�
   );
 });
 
+// --- rule ⑩: a 可接 row must say HOW to wire it, and a split row must list every side ---
+// WIRING-CONTRACT.md §3.3 rule 6 makes a verdict of 可接 meaningful: it claims
+// the capability is expressible in the tenant model, so the row has to carry the
+// wiring site. Without this rule 可接 is a label with no obligation attached —
+// the same failure mode as the 不做 that hid #2's expressible half.
+test("规则⑩：可接行的描述列必须给出接线点，split 行必须逐子面列出结论", () => {
+  const text = read("docs/fork/TASKS.md");
+  const start = text.indexOf("## Backlog");
+  const end = text.indexOf("## Upstream sync review", start);
+  assert.ok(start >= 0 && end > start, "TASKS.md 缺 Backlog 节锚点——规则⑩空转即失效");
+
+  const offenders: string[] = [];
+  let wirable = 0;
+  for (const line of text.slice(start, end).split(/\r?\n/)) {
+    const cells = line.split("|").map((c) => c.trim());
+    if (cells.length < 7) continue;
+    const id = Number(cells[1]);
+    if (!Number.isFinite(id)) continue;
+    const status = cells[2]!;
+    if (!/可接|split/.test(status)) continue;
+    wirable++;
+    const desc = (cells[5] ?? "") + " " + (cells[6] ?? "");
+    // A wiring site is a concrete pointer — a `file.ts:NNN` locator or an
+    // explicit symbol to call. Prose like "it is possible" does not count.
+    const hasSite = /`[^`]+\.ts:\d+`|`pi\.on\(|`entry\.ts`|`[a-zA-Z]+\.ts`/.test(desc);
+    if (!hasSite) offenders.push(`#${id} 标了「${status}」但描述里没有接线点`);
+    // A split row must name both sides, otherwise the reader cannot tell which
+    // half is which (the exact ambiguity that let #2 sit as 不做 for a release).
+    if (/split/i.test(status)) {
+      const hasBothSides = /不做/.test(desc) && /现状|可接|applicable/.test(desc);
+      if (!hasBothSides) offenders.push(`#${id} 标了 split 但没有逐子面写清两边的结论`);
+    }
+  }
+  assert.ok(wirable >= 1, `可接/split 行解析异常（${wirable} 行）——守卫不可用`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `可接行缺少可判定信息：${offenders.join("; ")}——写明接线点（file:line）或逐子面结论`,
+  );
+});
+
 // --- self-check: the guard itself catches drift (agent-chat rule ④⑤ pattern) ---
 test("守卫自检：版本锚点匹配器真的抓得到漂移，正常文本要放过", () => {
   // A stale provider line must parse.
