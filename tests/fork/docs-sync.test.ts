@@ -344,6 +344,55 @@ test("规则⑧：每个 CAP 记录的 Verdict 指针与索引指向同一 backl
   );
 });
 
+// --- rule ⑨: a shipped row must not still read like an unwired one ---
+// The backlog's "Scoped today / known constraint" cell recorded the gap at
+// assessment time. When the capability later ships, the Status flips but the
+// cell is easy to forget — #1 kept "not mounted; hasSkills:false" for a whole
+// release, and #5/#8 did the same. Rules ⑤/⑦ only gate the Status column, so
+// this contradiction passed CI and only confused human readers.
+//
+// The check is deliberately ONE-WAY, so real history survives: a shipped row
+// may keep the pre-wiring wording as long as it is marked as historical
+// ("接线前" / "before wiring" / a date). Unmarked stale wording is the defect.
+test("规则⑨：已发布/已实现行的描述列不得残留未标注历史的「未接」措辞", () => {
+  const text = read("docs/fork/TASKS.md");
+  const start = text.indexOf("## Backlog");
+  const end = text.indexOf("## Upstream sync review", start);
+  assert.ok(start >= 0 && end > start, "TASKS.md 缺 Backlog 节锚点——规则⑨空转即失效");
+
+  // Wording that only makes sense before the capability is mounted upstream.
+  const STALE = [
+    "not mounted", "not wired", "no store", "no prompt block",
+    "hasSkills:false", "has no effect", "no discovery handler",
+    "no write surface",
+  ];
+  // A cell carrying any of these is explicitly telling the reader it is history.
+  const HISTORICAL = /接线前|接线后|before wiring|as of 20\d\d-|历史|原缺口|was:/i;
+
+  const offenders: string[] = [];
+  let shipped = 0;
+  for (const line of text.slice(start, end).split(/\r?\n/)) {
+    const cells = line.split("|").map((c) => c.trim());
+    if (cells.length < 7) continue;
+    const id = Number(cells[1]);
+    if (!Number.isFinite(id)) continue;
+    const status = cells[2]!;
+    if (!/已发布|已实现/.test(status)) continue;
+    shipped++;
+    const desc = cells[5] ?? "";
+    const hit = STALE.filter((w) => desc.toLowerCase().includes(w.toLowerCase()));
+    if (hit.length && !HISTORICAL.test(desc)) {
+      offenders.push(`#${id} (${status}) 含「${hit.join("/")}」且未标注历史`);
+    }
+  }
+  assert.ok(shipped >= 5, `已发布/已实现行解析异常（仅 ${shipped} 行）——守卫不可用`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `已上线行的描述列仍像没接：${offenders.join("; ")}——改成「现状: …」或把旧文本标为「接线前(日期)」`,
+  );
+});
+
 // --- self-check: the guard itself catches drift (agent-chat rule ④⑤ pattern) ---
 test("守卫自检：版本锚点匹配器真的抓得到漂移，正常文本要放过", () => {
   // A stale provider line must parse.
@@ -397,4 +446,23 @@ test("守卫自检：指针解析器真的抓得到悬空行号与状态漂移",
   const states = backlogStates(tasks, 1);
   assert.deepEqual([...states.get(4)!].sort(), ["不做", "延后"], "同一行的两种状态都要保留");
   assert.deepEqual([...states.get(26)!], ["延后"], "单一状态照常解析");
+});
+
+test("守卫自检：规则⑨既能抓到纯陈旧文本，也放过标注了历史的旧文本", () => {
+  // Mirror rule ⑨'s classifier exactly; keep the two lists in one place so a
+  // future wording change does not silently desync the self-check.
+  const STALE = ["not mounted", "not wired", "no store", "no prompt block",
+    "hasSkills:false", "has no effect", "no discovery handler", "no write surface"];
+  const HISTORICAL = /接线前|接线后|before wiring|as of 20\d\d-|历史|原缺口|was:/i;
+  const stale = (desc: string): boolean => {
+    const hit = STALE.some((w) => desc.toLowerCase().includes(w.toLowerCase()));
+    return hit && !HISTORICAL.test(desc);
+  };
+  // Pure stale text is caught.
+  assert.equal(stale("not mounted; hasSkills:false"), true, "无标注的陈旧文本必须红");
+  // Historical marking makes it acceptable — this is why the rule is one-way.
+  assert.equal(stale("接线前(2026-11-21): not mounted. 现状: mounted"), false, "标注历史后应放过");
+  assert.equal(stale("was: not wired; now wired"), false, "was: 也应识别为历史");
+  // A shipped row that simply describes the current wiring passes.
+  assert.equal(stale("mounted at `entry.ts:436`, gated by `skillsEnabled`"), false, "纯现状描述不该误报");
 });

@@ -167,14 +167,14 @@ it is deliberate rather than lost work — see `docs/fork/WIRING-RATIONALE.md`.
 
 | # | Status | Candidate | Upstream surface | Scoped today / known constraint | Analyse before doing |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 已发布 | Procedural skills (`skill_manage`) | `SkillStore`, `registerSkillTool`, CRUD, structured `SKILL.md` rendering | not mounted; `hasSkills:false`; `skillsEnabled` has no effect | per-tenant skill roots; whether procedures belong in a scope |
+| 1 | 已发布 | Procedural skills (`skill_manage`) | `SkillStore`, `registerSkillTool`, CRUD, structured `SKILL.md` rendering | 接线前(2026-11-21): not mounted; `hasSkills:false`; `skillsEnabled` has no effect. 现状: `registerSkillTool` mounted when `skillsEnabled`, skills under `layout.skillsDir` (`entry.ts:436`) | per-tenant skill roots; whether procedures belong in a scope |
 | 2 | 不做 | Skill discovery / migration | `resources_discover`, legacy skill migration, `ensureDiscoveredRoots` | no discovery handler; no skill roots under the tenant layout | host already owns discovery; avoid duplicates with Pi's own skills |
 | 3 | 已实现 | `session_search` tool | legacy SQLite FTS5 variant and `anchors` variant | current-session + host-port backfill DONE (scoped.6 + SESSION-BACKFILL); `hasSessionSearch:true` when history port/mount present | post-sync review 2026-11-29 (v0.12.0/#307): hyphenated-bareword raw queries (`alpha OR policy-only`) no longer die `no such column` — shared `normalizeFts5Query` benefits `session_search` AND `memory_search`; follow-up test CLOSED 2026-11-30 (PR #67, `3288776`): both retrieval faces pinned in `tests/scoped/search.test.ts` + `session-search.test.ts` §7 case 12 |
 | 4 | 延后 / 不做 | Session index pipeline | backfill, live index, shutdown indexing, prune/retention, ephemeral cleanup, recovery maintenance, `session_files` metadata | backfill+live index+prune/retention+recovery sidecar wired (scoped.6–.9, SESSION-BACKFILL/P6 residual D `b7d5dc5`). `session_files` (disk-scan entry's size/mtime cache, `session-indexer.ts:330-353`) stays unwired — answered by backfill `updatedAt` cursor + equality skip (forced: no tenant sessions dir — SESSION-BACKFILL §3); retention holds via upstream's own `session_files.path IS NULL → started_at` fallback (P6 §54-56). **`pruneEphemeralReviewSessions` verdict flipped 2026-11-30 to 不做 — wiring it is a data-loss defect, not a noop**: its query uses `NOT EXISTS(session_files)` (true for EVERY tenant row) AND `content LIKE '<file name="%pi-hermes-prompt-%prompt.md">%'`; host-supplied user text reaches `m.content` verbatim (`session-parser.ts:48-71`), so a user pasting that wrapper at message start gets their whole conversation deleted. Seam test `tests/scoped/session-maintenance.test.ts` case 10 pins the deletion on a real tenant DB — wiring it into `ready` would delete legitimate sessions | re-check `session_files` only if a sync drops the NULL prune fallback or makes retention mtime-only. Ephemeral prune re-open only if upstream narrows the predicate to a non-content signal (e.g. a dedicated column) that cannot match user text — until then the LIKE is a false-positive trap, not a cleanup |
-| 5 | 已实现 | Correction detection | `setupCorrectionDetector` two-pass pattern filter, immediate save | not wired; corrections only reach memory via periodic review | can reuse `runMemoryOps` + injected `complete`; needs trigger and routing |
+| 5 | 已实现 | Correction detection | `setupCorrectionDetector` two-pass pattern filter, immediate save | 接线前(2026-11-21): not wired; corrections only reach memory via periodic review. 现状: `src/scoped/correction.ts:65`, gated by `config.correctionDetection` | can reuse `runMemoryOps` + injected `complete`; needs trigger and routing |
 | 6 | 已实现 | Tool-call-aware review nudge | tool-call threshold, `reviewEnabled`/`nudgeInterval`/`nudgeToolCalls`, UI notification | scoped review counts only user turns (default 6), no config knobs, no notify | host event shape; whether UI notification belongs to the provider |
 | 7 | 不做 | Project memory layer | cwd binding, `projects-memory/<project>`, `target:"project"` | deliberately absent: tenant root is the scope, `projectStoreRef()` is null | project dimension would reintroduce a shared axis the host removed |
-| 8 | 已实现 | Standing instructions store + prompt block | `STANDING.md`, `<standing-instructions>` injected in every mode | no store, no prompt block | user-authored directives in a tenant: who owns and pins them |
+| 8 | 已实现 | Standing instructions store + prompt block | `STANDING.md`, `<standing-instructions>` injected in every mode | 接线前(2026-11-21): no store, no prompt block. 现状: `layout.standingFile` rendered last in `promptSection()`, user-level beside `USER.md` | user-authored directives in a tenant: who owns and pins them |
 | 9 | 不做 | `/memory-pin` | command to pin/list/remove standing instructions | not registered | `registerCommand` is a no-op in rpc mode; need a tool/port instead |
 | 10 | 不做 | `/memory-insights` | command showing stored memory inventory | not registered | host-side equivalent, if any |
 | 11 | 已发布 | `/memory-skills` | command listing procedural skills | not registered | depends on rows 1–2 |
@@ -212,6 +212,11 @@ mean shipped; `延后` means an external prerequisite is missing (a re-open cond
 is in the row); `不做` means the current host/fork design deliberately excludes it.
 The Summary sentence below is machine-checked against this column in both
 directions (docs-sync rule ⑤).
+
+The **Scoped today / known constraint** column records what the fork looked like at
+assessment time. When a row ships, that cell is updated to `接线前(date): … 现状: …`
+so the original gap stays readable as history — a shipped row carrying unmarked
+"not mounted"-style wording fails docs-sync rule ⑨.
 
 
 Summary: **5 采纳**（#5, #6, #8, #21, #22）, **7 延后**（#1, #2, #3, #4, #11, #12, #18）,
