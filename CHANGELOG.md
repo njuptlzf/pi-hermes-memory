@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Upstream (not yet released)
 
 - Opt in to user-message projection for named Pi custom types with `userMessageCustomTypes`, including live memory handling and session search (upstream #326, `8fc3f1e`). Absorbed in this merge drill without a fork version bump — no host passes the field yet, so the fork's behavior is unchanged; see `docs/fork/UPSTREAM-326-REVIEW.md`.
+- **SQLite driver moved to `node:sqlite` (upstream #331, `7b013f6`, released as upstream `0.13.0`)**: `better-sqlite3` is gone; `src/store/sqlite/` picks the driver (`node-driver` / `bun-driver`) behind one `openSqliteDatabase()`. Fork impact: none at the boundary — `DatabaseManager`, `AtomicLockCoordinator` and `DatabaseManager.open()` keep their public shapes; the fork's `better-sqlite3` runtime dependency and `@types/better-sqlite3` are removed with it. Requires Node >= 22.19 (upstream `engines`), which also drops the ABI-mismatch recovery path the fork had patched for brew Pi. See `docs/fork/UPSTREAM-0130-REVIEW.md`.
+
+## [0.13.0] - 2026-12-12
+
+### Changed
+- **SQLite access goes through `node:sqlite` instead of `better-sqlite3` (upstream #331)**: every store opens its connection via `openSqliteDatabase()` in `src/store/sqlite/index.ts`, which selects the `node:sqlite` or `bun:sqlite` driver at runtime. The native module and its ABI-mismatch recovery path are removed; `engines.node` becomes `>=22.19.0`.
 
 ## [0.12.0-scoped.4] - 2026-12-07
 
@@ -62,6 +68,9 @@ Fork release on the new upstream base. Published as `@njuptlzf/pi-hermes-memory`
 
 ### Fixed
 - (upstream #307, now in this build) — see the `[0.12.0]` section below for the full engine-side write-up.
+
+### Changed
+- **SQLite runs without the `better-sqlite3` native addon** ([#137](https://github.com/chandra447/pi-hermes-memory/issues/137)): the native addon had to match the ABI of the Node running Pi, so Homebrew upgrades, Electron hosts and `--ignore-scripts` installs broke every memory write (the markdown write lock lives in SQLite) until `npm rebuild` succeeded. The runtime uses `node:sqlite` when available and falls back to `bun:sqlite` otherwise. The shared `SqliteDriver` contract in `src/store/sqlite/types.ts` keeps both implementations consistent. The three per-module `bun:sqlite` shims and the rebuild loader (`sqlite-native.ts`) are gone; the fallback uses `VACUUM INTO` for backups because `bun:sqlite` has no online backup API. The contract covers plain-object rows, a 5 s default `busy_timeout`, `SQLITE_*` names in `error.code`, synchronous nested transactions, `pragma()`, `backup()` with progress, and the `readonly`/`fileMustExist`/`timeout` open options. `tests/store/sqlite/driver.test.ts` runs the contract against each driver available in the runtime. The package requires Node 22.19 or newer (`engines`), the version Pi itself requires.
 
 ## [0.12.0] - 2026-11-29
 

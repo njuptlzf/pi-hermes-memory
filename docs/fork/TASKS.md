@@ -16,7 +16,9 @@ questions → the CAP record; "which capability is which" → the index. When as
 
 Status verified **2026-12-07** on `main` at `d13d546` (fork line graduated from `spike/f0-scoped-entry`).
 Current fork tag: `v0.12.0-scoped.4` (upstream base **0.12.0**, merged PR #61; version
-line reset per AGENTS.md §Releasing). Tenant pool (#23) shipped in `.2` (PR #64,
+line reset per AGENTS.md §Releasing). Upstream **0.13.0** engine absorbed 2026-12-12
+without a fork version bump — the SQLite driver swap (#331) changes no public shape the
+scoped layer uses; see `docs/fork/UPSTREAM-0130-REVIEW.md`. Tenant pool (#23) shipped in `.2` (PR #64,
 calibration #65), procedural skills (#1/#2/#11, PR #73) in `.3`; the switch-honoring
 fix (skillsEnabled/quickCheckOnOpen, PR #77) and flush-family knobs (#25, PR #79) ship
 in `.4`. P0–P2 are complete

@@ -44,7 +44,7 @@
         "closeHandles",
         "discardCachedDb"
       ],
-      "baseBlob": "aa18e48a1f2b05155c96551ee903c9b326035f5d"
+      "baseBlob": "748a515ea115e464d899ba401f4915e1e95b9f00"
     },
     {
       "path": "src/scoped/roots.ts",
@@ -196,7 +196,7 @@
       "anchors": [
         "\"scripts\""
       ],
-      "baseBlob": "54d905cc2e6d243b82bf3bf968c892ca3b55c4f4"
+      "baseBlob": "1f481519ae0a6bf476e99afb2e32737635880aec"
     },
     {
       "path": "docs/fork/UPSTREAM-MAPPING.md",
@@ -413,7 +413,7 @@
       "reason": "the fork publishes under a different package name and version line than upstream",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "f4bf5d1953a63631ac8afff61524ea31657fb00d"
+      "baseBlob": "70fef6ca8f796d3d3ad459778a42c04b752f47d1"
     },
     {
       "path": "docs/0.3/TASKS.md",
@@ -483,7 +483,7 @@
       "reason": "npm install in CI rewrites the name if drifted",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "b14d4cef07591357b6eea50de5addcf2c981043d"
+      "baseBlob": "a8d0b2f52819d9cf405926a674c8feb4c9ec0cf7"
     },
     {
       "path": "scripts/check-production-install.mjs",
@@ -707,19 +707,7 @@
       "anchors": [
         "better-sqlite3"
       ],
-      "baseBlob": "e1a5d3ab1a8452397f025671d543970ca0beac97"
-    },
-    {
-      "path": "tests/store/sqlite-native.test.ts",
-      "status": "applied",
-      "surface": "SQLite native loader test",
-      "change": "derives the fake package root with path.join instead of asserting a hard-coded POSIX path",
-      "reason": "Windows returns backslash-separated paths from path.join; the literal POSIX expectation made two subtests fail",
-      "risk": "edit",
-      "anchors": [
-        "better-sqlite3"
-      ],
-      "baseBlob": "b2410bf9b20309d3e34d81acca2cad19bb780799"
+      "baseBlob": "7004201cc18608d373fc074ad68037b5e546f733"
     },
     {
       "path": "tests/run-all.sh",
@@ -1573,6 +1561,28 @@
       "surface": "capability record",
       "change": "Fork-owned capability record for planned CAP-45 surfaced by upstream #326",
       "reason": "Post-merge review rule requires a full CAP record for every surfaced candidate, including planned ones; fork-owned path, never conflicts on merge",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "tests/store/sqlite/driver.test.ts",
+      "status": "applied",
+      "surface": "upstream test",
+      "change": "wait for the spawned lock-holder to exit before returning, so Windows temp-dir cleanup does not fail with EBUSY",
+      "reason": "Fork-side portability fix; the assertions are unchanged. Same class as the earlier Windows-only test fixes.",
+      "risk": "low",
+      "anchors": [
+        "reports SQLITE_BUSY when another process holds the write lock"
+      ],
+      "baseBlob": "2125168f52f469d69768f496ec67eaf5e792433e"
+    },
+    {
+      "path": "docs/fork/UPSTREAM-0130-REVIEW.md",
+      "status": "applied",
+      "surface": "fork documentation",
+      "change": "post-merge impact review for upstream 0.13.0 (#331 better-sqlite3 → node:sqlite): per-dependency impact, conflict resolutions, the Windows-only test fix, and carried risks",
+      "reason": "Fork-owned file; never conflicts on merge. One record per sync keeps the evidence out of the tracker while staying discoverable.",
+      "risk": "new",
       "anchors": [],
       "baseBlob": null
     }
