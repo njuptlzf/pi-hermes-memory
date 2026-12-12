@@ -44,7 +44,7 @@
         "closeHandles",
         "discardCachedDb"
       ],
-      "baseBlob": "748a515ea115e464d899ba401f4915e1e95b9f00"
+      "baseBlob": "188fb7bbba13489e0698950f03344b652934ea54"
     },
     {
       "path": "src/scoped/roots.ts",
@@ -196,7 +196,7 @@
       "anchors": [
         "\"scripts\""
       ],
-      "baseBlob": "1f481519ae0a6bf476e99afb2e32737635880aec"
+      "baseBlob": "89d0dcb95a84bf57512e09123de9875474497d73"
     },
     {
       "path": "docs/fork/UPSTREAM-MAPPING.md",
@@ -413,7 +413,7 @@
       "reason": "the fork publishes under a different package name and version line than upstream",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "70fef6ca8f796d3d3ad459778a42c04b752f47d1"
+      "baseBlob": "d8bc44778895912e3b21bf7048fefb44fd23c1a0"
     },
     {
       "path": "docs/0.3/TASKS.md",
@@ -483,7 +483,7 @@
       "reason": "npm install in CI rewrites the name if drifted",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "a8d0b2f52819d9cf405926a674c8feb4c9ec0cf7"
+      "baseBlob": "404650d685e670408a045ba5e574023504aff3f6"
     },
     {
       "path": "scripts/check-production-install.mjs",
@@ -707,7 +707,7 @@
       "anchors": [
         "better-sqlite3"
       ],
-      "baseBlob": "7004201cc18608d373fc074ad68037b5e546f733"
+      "baseBlob": "c2c3f51ba97db992f4032f38100b3fc2d1834756"
     },
     {
       "path": "tests/run-all.sh",
@@ -1565,6 +1565,16 @@
       "baseBlob": null
     },
     {
+      "path": "docs/fork/REGISTRATION-SURFACE.md",
+      "status": "applied",
+      "surface": "fork documentation",
+      "change": "line-level inventory of every upstream registration (top-level and inside a handler) with its scoped counterpart and verdict; complements the capability-level backlog",
+      "reason": "Fork-owned file; never conflicts on merge. Makes \"did this upstream line land somewhere\" answerable per line, and rule ⑪ keeps it consistent with TASKS.md.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
       "path": "tests/store/sqlite/driver.test.ts",
       "status": "applied",
       "surface": "upstream test",
@@ -1580,7 +1590,7 @@
       "path": "docs/fork/UPSTREAM-0130-REVIEW.md",
       "status": "applied",
       "surface": "fork documentation",
-      "change": "post-merge impact review for upstream 0.13.0 (#331 better-sqlite3 → node:sqlite): per-dependency impact, conflict resolutions, the Windows-only test fix, and carried risks",
+      "change": "post-merge impact review for upstream 0.13.0 (#331 better-sqlite3 to node:sqlite): per-dependency impact, conflict resolutions, the Windows-only test fix, and carried risks",
       "reason": "Fork-owned file; never conflicts on merge. One record per sync keeps the evidence out of the tracker while staying discoverable.",
       "risk": "new",
       "anchors": [],
