@@ -44,7 +44,7 @@
         "closeHandles",
         "discardCachedDb"
       ],
-      "baseBlob": "188fb7bbba13489e0698950f03344b652934ea54"
+      "baseBlob": "748a515ea115e464d899ba401f4915e1e95b9f00"
     },
     {
       "path": "src/scoped/roots.ts",
@@ -196,7 +196,7 @@
       "anchors": [
         "\"scripts\""
       ],
-      "baseBlob": "89d0dcb95a84bf57512e09123de9875474497d73"
+      "baseBlob": "1f481519ae0a6bf476e99afb2e32737635880aec"
     },
     {
       "path": "docs/fork/UPSTREAM-MAPPING.md",
@@ -413,7 +413,7 @@
       "reason": "the fork publishes under a different package name and version line than upstream",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "d8bc44778895912e3b21bf7048fefb44fd23c1a0"
+      "baseBlob": "70fef6ca8f796d3d3ad459778a42c04b752f47d1"
     },
     {
       "path": "docs/0.3/TASKS.md",
@@ -483,7 +483,7 @@
       "reason": "npm install in CI rewrites the name if drifted",
       "risk": "edit",
       "anchors": [],
-      "baseBlob": "404650d685e670408a045ba5e574023504aff3f6"
+      "baseBlob": "a8d0b2f52819d9cf405926a674c8feb4c9ec0cf7"
     },
     {
       "path": "scripts/check-production-install.mjs",
@@ -707,7 +707,7 @@
       "anchors": [
         "better-sqlite3"
       ],
-      "baseBlob": "c2c3f51ba97db992f4032f38100b3fc2d1834756"
+      "baseBlob": "7004201cc18608d373fc074ad68037b5e546f733"
     },
     {
       "path": "tests/run-all.sh",

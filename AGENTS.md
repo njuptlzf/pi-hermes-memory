@@ -31,9 +31,9 @@ This repository is the scoped fork of `pi-hermes-memory`: Hermes-style persisten
 
 Read the tracker before deciding what to work on next. Do not keep task status in this file.
 
- is the line-level inventory: every upstream
+`docs/fork/REGISTRATION-SURFACE.md` is the line-level inventory: every upstream
 registration (top-level and inside a handler) with its scoped counterpart and
-verdict. It answers "did this upstream line land somewhere";  answers
+verdict. It answers "did this upstream line land somewhere"; `TASKS.md` answers
 "is this capability done". Rule ⑪ keeps the two consistent.
 
 ### Documentation architecture — one authority, everything else points at it

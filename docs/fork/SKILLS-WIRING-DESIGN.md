@@ -69,12 +69,12 @@ blocker). Conformance assertions stay in the host repo once a product opts in.
    directly (contrast #3, where the tool file itself held `DEFAULT_SESSIONS_DIR =
    path.join(AGENT_ROOT, …)`). Reuse, do not re-derive (AGENTS.md).
 4. **Discovery command.** `registerProjectSkillDiscoveryHandler`
-   (`src/index.ts:85-91`) attaches `resources_discover` and reads `ctx.cwd` —
+   (`src/index.ts:82-90`) attaches `resources_discover` and reads `ctx.cwd` —
    both are available from the scoped pi event; but upstream's handler resolves
    project roots from `projectsMemoryDir` (a shared axis the host removed).
    **Additive scoped behavior**: discovery over the tenant's own skills root
    only; no project dimension (#7 stays 不做). `ensureDiscoveredRoots`
-   (`src/index.ts:305`) is startup migration; tenant roots are host-computed,
+   (`src/index.ts:304`) is startup migration; tenant roots are host-computed,
    so it is a no-op here (#20 不做).
 5. **Command inertness.** `/memory-skills` (`skills-command.ts`, backlog #11)
    uses `registerCommand`, a no-op under rpc. Consistent with #9/#10/#13-#17:

@@ -46,7 +46,7 @@
 | B2 | `index.ts:422` | `registerMemorySearchTool` | `entry.ts:432` | **已接** |
 | B3 | `index.ts:344` | `registerSkillTool`（`skillsEnabled` 门控） | `entry.ts:438` 同门控 | **已接**（`0.12.0-scoped.3` = #1） |
 | B4 | `index.ts:420` | `registerSessionSearchTool`（两变体） | `mountScopedSessionSearch`（`session-search.ts:85`） | **已接**（#3） |
-| B5 | `index.ts:85-91` | `registerProjectSkillDiscoveryHandler`（`resources_discover` 的安装器） | 无 | **可接** = A1 的实现体 |
+| B5 | `index.ts:82-90` | `registerProjectSkillDiscoveryHandler`（`resources_discover` 的安装器） | 无 | **可接** = A1 的实现体 |
 
 ### C. 命令注册（`register*Command`，UI 输出通路）
 
