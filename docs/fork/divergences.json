@@ -1575,6 +1575,16 @@
       "reason": "Post-merge review rule requires a full CAP record for every surfaced candidate, including planned ones; fork-owned path, never conflicts on merge",
       "anchors": [],
       "baseBlob": null
+    },
+    {
+      "path": "docs/fork/REGISTRATION-SURFACE.md",
+      "status": "applied",
+      "surface": "fork documentation",
+      "change": "line-level inventory of every upstream registration (top-level and inside a handler) with its scoped counterpart and verdict; complements the capability-level backlog",
+      "reason": "Fork-owned file; never conflicts on merge. Makes \"did this upstream line land somewhere\" answerable per line, and rule ⑪ keeps it consistent with TASKS.md.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
     }
   ]
 }

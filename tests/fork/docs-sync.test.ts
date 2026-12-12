@@ -434,6 +434,63 @@ test("规则⑩：可接行的描述列必须给出接线点，split 行必须�
   );
 });
 
+// --- rule ⑪: the registration-surface inventory must not drift from source or TASKS ---
+// REGISTRATION-SURFACE.md is the answer to "what does upstream expose, and where
+// does each line land in the fork". It is only useful if its file:line anchors
+// still exist and its verdicts still agree with TASKS — otherwise it becomes a
+// third opinion, exactly what the one-authority rule forbids.
+test("规则⑪：注册面清单的锚点存在，状态词与 TASKS 不矛盾", () => {
+  const surface = read("docs/fork/REGISTRATION-SURFACE.md");
+  const tasks = read("docs/fork/TASKS.md");
+
+  // 1. Every `index.ts:NN` anchor must point at a real line in the file.
+  const upstreamLines = read("src/index.ts").split(/\r?\n/).length;
+  const anchors = [...surface.matchAll(/index\.ts:(\d+)/g)].map((m) => Number(m[1]));
+  assert.ok(anchors.length >= 10, `注册面清单锚点太少（${anchors.length}）——守卫不可用`);
+  const outOfRange = [...new Set(anchors)].filter((n) => n < 1 || n > upstreamLines);
+  assert.deepEqual(outOfRange, [], `清单引用了 index.ts 之外的行号：${outOfRange.join(",")}`);
+
+  // 2. Every `entry.ts:NN` anchor likewise (scoped side).
+  const entryLines = read("src/scoped/entry.ts").split(/\r?\n/).length;
+  const entryAnchors = [...surface.matchAll(/entry\.ts:(\d+)/g)].map((m) => Number(m[1]));
+  const entryBad = [...new Set(entryAnchors)].filter((n) => n < 1 || n > entryLines);
+  assert.deepEqual(entryBad, [], `清单引用了 entry.ts 之外的行号：${entryBad.join(",")}`);
+
+  // 3. An anchor must actually contain a registration when it claims to. Spot-check
+  //    the two most load-bearing ones so a bulk line shift cannot pass silently.
+  const up = read("src/index.ts").split(/\r?\n/);
+  assert.match(up[86] ?? "", /resources_discover/, "index.ts:87 应仍是 resources_discover");
+  assert.match(up[295] ?? "", /session_start/, "index.ts:296 应仍是 session_start");
+
+  // 4. Status words in the inventory must agree with the TASKS row it names.
+  const rowStatus = new Map<number, string>();
+  const start = tasks.indexOf("## Backlog");
+  const end = tasks.indexOf("## Upstream sync review", start);
+  for (const line of tasks.slice(start, end).split(/\r?\n/)) {
+    const cells = line.split("|").map((c) => c.trim());
+    if (cells.length < 4 || !Number.isFinite(Number(cells[1]))) continue;
+    rowStatus.set(Number(cells[1]), cells[2]!);
+  }
+  const mismatches: string[] = [];
+  // Inventory cells look like `**不做**（#10）` / `**可接**（TASKS #2 …）`.
+  for (const m of surface.matchAll(/\*\*(不做|可接|已接)\*\*[^|\n]*?TASKS #(\d+)/g)) {
+    const [, claim, idText] = m;
+    const id = Number(idText);
+    const actual = rowStatus.get(id);
+    assert.ok(actual, `注册面清单引用了不存在的 TASKS 行 #${id}`);
+    if (claim === "已接" && !/已发布|已实现/.test(actual)) {
+      mismatches.push(`#${id}: 清单=已接, TASKS=${actual}`);
+    }
+    if (claim === "可接" && !/可接|split/.test(actual)) {
+      mismatches.push(`#${id}: 清单=可接, TASKS=${actual}`);
+    }
+    if (claim === "不做" && !/不做/.test(actual)) {
+      mismatches.push(`#${id}: 清单=不做, TASKS=${actual}`);
+    }
+  }
+  assert.deepEqual(mismatches, [], `注册面清单与 TASKS 矛盾：${mismatches.join("; ")}`);
+});
+
 // --- self-check: the guard itself catches drift (agent-chat rule ④⑤ pattern) ---
 test("守卫自检：版本锚点匹配器真的抓得到漂移，正常文本要放过", () => {
   // A stale provider line must parse.

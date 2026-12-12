@@ -53,9 +53,14 @@ features:
 2. **No child-process spawn.** The host owns process lifetime. Upstream's review
    and flush run through `pi.exec()`; an in-process host rejects that. The scoped
    equivalent uses the injected `complete` callback instead.
-3. **`registerCommand` is a no-op in rpc mode.** Upstream's TUI commands
-   (`/memory-*`, `/learn-memory-tool`, …) have no caller in the host, so wiring
-   them would be dead surface that only misleads.
+3. **`register*Command` output has no channel in rpc mode.** The handler does fire
+   (`prompt()` dispatches a leading "/" to it), but it reports through
+   `pi.sendMessage()`, which the host does not implement — so upstream's TUI
+   commands (`/memory-*`, `/learn-memory-tool`, …) would execute and then be
+   invisible. What is missing is the output path, not a caller: the same data is
+   therefore exposed as a tool or a handle method instead of a command, which is
+   why #9/#10/#13-#17 are 不做 as *commands* while their underlying capability may
+   still ship through another surface.
 
 A fourth consequence follows from the port: because the host assembles its own
 prompt (`selfInjects: false`), prompt-side features must be exposed as data
