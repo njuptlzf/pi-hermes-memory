@@ -21,7 +21,9 @@
  *   2. Its background work spawns a `pi` child process, but an in-process host
  *      owns process lifetime; review/flush here use the injected completion
  *      callback instead (see review-flush.ts).
- *   3. `registerCommand` is a no-op in rpc mode — dead surface that only misleads.
+ *   3. `register*Command` handlers fire (pi.prompt() dispatches "/..."), but their
+ *      output goes through `pi.sendMessage()`, which the rpc host does not provide —
+ *      the command runs and is invisible. Broken output path, not a dead registration.
  *
  * The search mirror is deliberately per-scope and lives under `memoryDir`: the
  * host's `runtimeRoot` is shared across tenants and must never hold a tenant's

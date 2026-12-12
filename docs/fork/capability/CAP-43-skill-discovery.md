@@ -4,7 +4,7 @@
 |---|---|
 | **Verdict** | **split** — see `TASKS.md` #2. Two sub-surfaces with opposite verdicts; the breakdown is in §8, the pointer stays one row. |
 | **Multi-tenant** | `resources_discover`: **applicable-with-constraint**. `ensureDiscoveredRoots`: **not-applicable** (forced). |
-| **Upstream surface** | `src/index.ts:85-91` (`resources_discover` → `resolveProjectSkillDiscovery`), `src/index.ts:305` (`ensureDiscoveredRoots`) |
+| **Upstream surface** | `src/index.ts:82-90` (`resources_discover` → `resolveProjectSkillDiscovery`), `src/index.ts:304` (`ensureDiscoveredRoots`) |
 | **Fork state today** | `none` for both — no `resources_discover` handler under `src/scoped/`, no migration call |
 | **Enablement** | discovery: `pi.on("resources_discover")` returning `{ skillPaths: [layout.skillsDir] }`, gated by `config.skillsEnabled`; migration: n/a |
 | **Design record** | `docs/fork/SKILLS-WIRING-DESIGN.md` §1 item 4 |

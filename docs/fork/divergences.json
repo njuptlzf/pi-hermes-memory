@@ -1565,6 +1565,16 @@
       "baseBlob": null
     },
     {
+      "path": "docs/fork/REGISTRATION-SURFACE.md",
+      "status": "applied",
+      "surface": "fork documentation",
+      "change": "line-level inventory of every upstream registration (top-level and inside a handler) with its scoped counterpart and verdict; complements the capability-level backlog",
+      "reason": "Fork-owned file; never conflicts on merge. Makes \"did this upstream line land somewhere\" answerable per line, and rule ⑪ keeps it consistent with TASKS.md.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
       "path": "tests/store/sqlite/driver.test.ts",
       "status": "applied",
       "surface": "upstream test",
@@ -1580,7 +1590,7 @@
       "path": "docs/fork/UPSTREAM-0130-REVIEW.md",
       "status": "applied",
       "surface": "fork documentation",
-      "change": "post-merge impact review for upstream 0.13.0 (#331 better-sqlite3 → node:sqlite): per-dependency impact, conflict resolutions, the Windows-only test fix, and carried risks",
+      "change": "post-merge impact review for upstream 0.13.0 (#331 better-sqlite3 to node:sqlite): per-dependency impact, conflict resolutions, the Windows-only test fix, and carried risks",
       "reason": "Fork-owned file; never conflicts on merge. One record per sync keeps the evidence out of the tracker while staying discoverable.",
       "risk": "new",
       "anchors": [],
