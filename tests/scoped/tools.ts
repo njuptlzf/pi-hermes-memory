@@ -16,6 +16,11 @@ export interface CapturedTool {
   }>;
 }
 
+export interface CapturedCommand {
+  description?: string;
+  handler?: (args: string, ctx: unknown) => Promise<void>;
+}
+
 export function createFakePi(): {
   pi: ExtensionAPI;
   tools: Map<string, CapturedTool>;
@@ -23,10 +28,15 @@ export function createFakePi(): {
   toolOrder: string[];
   /** All handlers per event, in registration order. */
   handlers: Map<string, unknown[]>;
+  /** Slash commands by name — upstream §9 ports must land here. */
+  commands: Map<string, { description?: string }>;
+  commandOrder: string[];
 } {
   const tools = new Map<string, CapturedTool>();
   const toolOrder: string[] = [];
   const handlers = new Map<string, unknown[]>();
+  const commands = new Map<string, CapturedCommand>();
+  const commandOrder: string[] = [];
   const pi = {
     on(event: string, handler: unknown) {
       const list = handlers.get(event) ?? [];
@@ -39,8 +49,13 @@ export function createFakePi(): {
       toolOrder.push(def.name);
       return true;
     },
+    registerCommand(name: string, def?: CapturedCommand) {
+      commands.set(name, def ?? {});
+      commandOrder.push(name);
+      return true;
+    },
   } as unknown as ExtensionAPI;
-  return { pi, tools, toolOrder, handlers };
+  return { pi, tools, toolOrder, handlers, commands, commandOrder };
 }
 
 /**

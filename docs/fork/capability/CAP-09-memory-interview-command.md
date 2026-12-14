@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Verdict** | TASKS #13 — pointer only; the fact lives in `TASKS.md`. |
-| **Multi-tenant** | not-applicable |
+| **Multi-tenant** | applicable |
 | **Upstream surface** | `src/handlers/interview.ts:13` (`registerInterviewCommand`) |
 | **Fork state today** | `none` |
 | **Enablement** | n/a |
@@ -16,25 +16,22 @@ Runs a short conversational interview to pre-fill the user profile, so the agent
 
 ## 2. Is it applicable to a multi-tenant fork?
 
-**No — not-applicable.** It is an onboarding flow: a TUI command whose handler
-drives `ctx.ui` dialogs. Under rpc mode the command does not exist. More
-fundamentally, onboarding belongs to the host/product (which knows the user's
-identity, the sign-up flow, and when to ask), not to a memory provider. The fork
-cannot decide when a user is new, and must not own a UI conversation.
+**Yes — wired.** Needs only `store` and `ctx.ui.select`; the Q&A runs as a
+dialog the host bridges. The earlier "onboarding belongs to the host" was a
+product preference, not a constraint — AGENTS.md: what a host has not built
+is a to-do, never a blocker (corrected 2026-12-15).
 
 ## 3. Fork state today
 
-`grep -rn "memory-interview" src/scoped/` → no hits.
+Registered in `entry.ts` §9 (`registerInterviewCommand`). TASKS #13 = 已实现.
 
 ## 4. What is missing
 
-Nothing to add at the provider layer. If a host wants onboarding, it writes
-profile entries through the same store the provider reads — the data model
-already supports it.
+Nothing.
 
 ## 5. How to turn it on
 
-Not applicable.
+Nothing to enable.
 
 ## 6. What capability it adds
 
@@ -48,6 +45,5 @@ and then normal profile writes.
 
 ## 8. If not supported: why
 
-**Rejected because** onboarding is a host/product responsibility and the command
-has no consumer in the host, which owns its own onboarding. A provider that owns a first-run interview would also have to
-own identity and consent, which it does not.
+n/a — the command is supported (see §2). Status is kept in TASKS #13.
+

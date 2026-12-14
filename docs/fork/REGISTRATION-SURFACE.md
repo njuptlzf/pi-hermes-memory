@@ -52,15 +52,15 @@
 
 | # | 上游调用点 | 命令 | scoped 对应 | 状态 | 断点 |
 |---|---|---|---|---|---|
-| C1 | `index.ts:393` | `/memory-consolidate` | 无 | 不接命令（TASKS #6 已实现；能力走 `handle.compact()`） | 命令形式无消费者；能力另有出口 |
-| C2 | `index.ts:399` | `/memory-insights` | 无 | **可接**（TASKS #10；能力尚无出口） | 命令形式无消费者，但库存+usage 统计无等价物 |
-| C3 | `index.ts:400` | `/memory-skills` | 无（能力经 B3 工具暴露） | 不接命令（TASKS #11 已发布；能力由 B3 覆盖） | 命令形式无消费者 |
-| C4 | `index.ts:401` | `/memory-interview` | 无 | **不做**（TASKS #13；no-consumer） | 触发入口属宿主 onboarding |
+| C1 | `index.ts:393` | `/memory-consolidate` |  | **已接**（TASKS #6；命令形式不注册） | 命令侧走 `runDirectMemoryCompletion(ctx.model/…Registry)`（`auto-consolidate.ts:340`），是绕过注入 `complete` 的第二条 LLM 路径 |
+| C2 | `index.ts:399` | `/memory-insights` | `entry.ts` §9 | **已接**（TASKS #10） | `registerInsightsCommand`（`insights.ts:64`），store + dbManager |
+| C3 | `index.ts:400` | `/memory-skills` | `entry.ts` §9 | **已接**（TASKS #11） | 命令 + 工具 `skill_manage` + handle `listSkills()` |
+| C4 | `index.ts:401` | `/memory-interview` | `entry.ts` §9 | **已接**（TASKS #13） | `registerInterviewCommand`（`interview.ts:13`） |
 | C5 | `index.ts:402` | `/memory-switch-project` | 无 | **延后**（TASKS #14；blocked-by #7） | 依赖 #7：租户布局已有 `projectsRoot`，缺 project slug 注入 |
-| C6 | `index.ts:403` | `/learn-memory-tool` | 无 | **不做**（TASKS #15；no-consumer） | 内容属宿主文档域 |
-| C7 | `index.ts:404` | `/memory-sync-markdown` | 无 | **不做**（TASKS #16；forced） | 扫 `AGENT_ROOT` 遗留布局 |
-| C8 | `index.ts:405` | `/memory-preview-context` | 无 | **不做**（TASKS #17；covered） | `promptSection()` 即注入文本本身 |
-| C9 | `index.ts:406` | `/memory-pin`（`standingStore` 门控） | 无 | **不做**（TASKS #9；policy-shaped） | P5 分工：写面归 host |
+| C6 | `index.ts:403` | `/learn-memory-tool` | `entry.ts` §9 | **已接**（TASKS #15） | `registerLearnMemoryCommand`（`learn-memory.ts:7`），静态文本 |
+| C7 | `index.ts:404` | `/memory-sync-markdown` | 无 | **不做**（TASKS #16；not-applicable） | 扫 `AGENT_ROOT` 遗留布局（`sync-markdown-memories.ts:52-72`） |
+| C8 | `index.ts:405` | `/memory-preview-context` | `entry.ts` §9 | **已接**（TASKS #17） | `registerPreviewContextCommand`（`preview-context.ts:25`） |
+| C9 | `index.ts:406` | `/memory-pin`（`standingStore` 门控） | `entry.ts` §9 | **已接**（TASKS #9；模型写面 forbidden） | `registerStandingPinCommand`（`standing-pin.ts:52`）写租户 `standingFile` |
 
 > **C 组的真实断点不是传输层**（2026-12-14 更正；此前写的 `pi.sendMessage()`
 > 宿主未实现是错的）。命令 handler **会执行**——`prompt()` 对 `/` 前缀派发
@@ -69,30 +69,6 @@
 > （`session.ts:1120` 绑 `createExtensionUIContext`；dialog → AG-UI
 > interrupt+resume，notify → SSE `ui_notify` → CUSTOM `notify` 帧）。**fork 仓
 > 自身没有也不该有 AG-UI**——命令只对 Pi API 编程，"帧有没有渲染端"是宿主的事。
-> 所以每一行"不接"的理由都是**逐行的**（`no-consumer` / `covered` / `forced` /
-> `policy-shaped`，见 `wiring-verdict.md` §A），不存在一个共同的传输断点。
-> 能力若可观察且无等价物，应作为 **tool / handle method** 暴露（B 组、C2 即如此）。
-
-### D. 非注册的副作用调用（同样会改变运行时行为）
-
-| # | 上游调用点 | 作用 | scoped 对应 | 状态 |
-|---|---|---|---|---|
-| D1 | `index.ts:71` | `skillStore.setProjectContext()`（`resources_discover` 内） | 无（无 project 轴） | 不做（TASKS #7 forced） |
-| D2 | `index.ts:235` | `store.loadFromDisk()` | scoped store 自带 load | 已接（等价） |
-| D3 | `index.ts:385` | `store.setConsolidator(...)` 自动巩固回调 | `review-flush.ts` 等价 | **已接** |
-
-## 覆盖自检
-
-- 上游顶层注册语句：**16 条**（A1-A5 五条 + B1-B5 五条中含 A1 安装器 1 条 + C1-C9 九条）
-- handler 内部副作用调用：**5 条**（A2a、A2b、D1、D2、D3）
-- **合计 21 条调用点**，均已在上表列出并给出 scoped 对应与状态
-- 已接：A2/A3/A4/A5、B1-B4、D2/D3 = **10 条**
-- 可接（未接）：A1/B5（同一功能的两处）= **1 项能力**
-- 不做：A2a、A2b、C1-C9、D1 = **12 条**
-- 落到 `TASKS.md` backlog（#1-#26 编号域）的候选覆盖：已接项已从候选表移除，
-  未接项均有对应行
-
-> 与 `TASKS.md` 22 行的关系：TASKS 的候选按**能力**编号（一行可含多个调用点，
-> 如 #4 含 backfill/live index/prune/retention 四段），本文件按**调用点**枚举，
-> 因此行数不同。两者互补：TASKS 回答"这项能力做不做"，本文件回答"上游这一行
-> 有没有着落"。
+> 所以每一行的理由都是**逐行的**（`wiring-verdict.md` §A 的六分类），不存在
+> 一个共同的传输断点。2026-12-15 按这条把 6 条注册**补上**（C2/C3/C4/C6/C8/C9）；
+> 剩下 3 条各带自己的约束——C1 第二条 LLM 路径、C5 project 轴、C7 `AGENT_ROOT`。

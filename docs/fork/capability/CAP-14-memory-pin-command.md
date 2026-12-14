@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Verdict** | TASKS #9 — pointer only; the fact lives in `TASKS.md`. |
-| **Multi-tenant** | not-applicable (command) / applicable (injection) |
+| **Multi-tenant** | applicable (user write) / forbidden (model write) |
 | **Upstream surface** | `src/handlers/standing-pin.ts:52` (`registerStandingPinCommand`) |
 | **Fork state today** | none; `layout.standingFile` is read-only, rendered last |
 | **Enablement** | n/a |
@@ -16,33 +16,28 @@ injected into every session.
 
 ## 2. Is it applicable to a multi-tenant fork?
 
-**Split verdict, and the split matters.**
+**Split, and every part still holds.**
 
-- **Injection: applicable and wired.** The fork reads `layout.standingFile`
-  (absolute, beside `USER.md` at the user level) and renders it last in
-  `promptSection()`. See CAP-34.
-- **Authoring command: not-applicable (policy-shaped).** The command form has no consumer, and the write surface of user directives belongs to the host (P5). More
-  importantly, an agent-writable pin surface is a governance problem: pinned
-  rules are the *user's* directives, and letting the model write them would let
-  it promote its own instructions to "user-pinned". Upstream's own placement
-  (user level, beside `USER.md`) encodes the same judgement.
+- **Injection: wired.** `promptSection()` renders the STANDING block last.
+- **User authoring: wired.** `registerStandingPinCommand` (`standing-pin.ts:52`)
+  writes the tenant `layout.standingFile`. Upstream exposes it only as a user
+  command; the fork registers the same command — nothing new is added.
+- **Model authoring: forbidden.** The `memory` tool has no `standing` target
+  (`memory-tool.ts:276`). Giving the agent a writable pin surface would let it
+  promote its own text to "user-pinned" — and upstream does not expose that
+  channel, so the fork may not invent it (§Porting: adapter, not product).
 
 ## 3. Fork state today
 
-- `standingFile: path.join(profileDir ?? memoryDir, STANDING_FILE)`
-  (`roots.ts:132-133`) — absolute, never resolved against `process.cwd()`.
-- Read once, lazily, and rendered last in `promptSection()`.
-- No write surface is mounted (P5 design §"no write surface").
+Read + user-authoring registered; TASKS #9 = 已实现 (the model-write face stays forbidden).
 
 ## 4. What is missing
 
-Authoring is left to the host/user: the host can write the file, or expose its
-own UI. Nothing is missing at the injection layer.
+Model-writable pins — deliberately not offered (see §2).
 
 ## 5. How to turn it on
 
-`config.standingInstructionsEnabled` (Chain A) or `tuning.standingInstructions`.
-When enabled and the file exists, the block is injected.
+Nothing to enable for the user command.
 
 ## 6. What capability it adds
 
@@ -60,5 +55,5 @@ Measurement face: `tests/scoped/standing.test.ts` (8 cases).
 
 ## 8. If not supported: why
 
-The **authoring command** is rejected because rpc is inert and agent-writable
-pins would blur user directive vs model suggestion. Injection is supported.
+n/a — the command is supported (see §2). Status is kept in TASKS #9.
+

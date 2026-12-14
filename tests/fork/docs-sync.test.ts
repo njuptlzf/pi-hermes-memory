@@ -237,7 +237,11 @@ function backlogRowNumbers(tasksText: string): Set<number> {
  * carries two not-wired capabilities (延后 session_files + 不做 ephemeral prune)
  * under one backlog number — its Status cell records that as "延后 / 不做".
  */
-function backlogStates(tasksText: string, minRows = 10): Map<number, Set<string>> {
+// minRows guards against the parser silently returning nothing; it is NOT a
+// target for how many rows stay unwired. Rows legitimately leave this set as
+// capabilities get wired (2026-12-15: six commands landed, 11 → 7), so the
+// floor is "enough rows to prove the parse works", not a historical count.
+function backlogStates(tasksText: string, minRows = 5): Map<number, Set<string>> {
   const start = tasksText.indexOf("## Backlog");
   const end = tasksText.indexOf("## Upstream sync review", start);
   assert.ok(start >= 0 && end > start, "TASKS.md 缺 Backlog 节锚点——规则⑦空转即失效");
@@ -300,7 +304,10 @@ test("规则⑦：索引 Not wired 清单的状态词与 TASKS 逐行判定一�
       mismatches.push(`#${row}: 索引=${claimed}, TASKS=${[...actual].join("/")}`);
     }
   }
-  assert.ok(checked >= 10, `Not wired 清单解析异常（仅 ${checked} 行）——守卫不可用`);
+  // Same self-check rule as backlogStates: the floor proves the list parsed, it
+  // is not a target. Wiring rows removes them from this checklist (12 → 8 on
+  // 2026-12-15 when six commands landed).
+  assert.ok(checked >= 5, `Not wired 清单解析异常（仅 ${checked} 行）——守卫不可用`);
   assert.deepEqual(
     mismatches,
     [],
@@ -365,6 +372,9 @@ test("规则⑨：已发布/已实现行的描述列不得残留未标注历史�
     "not mounted", "not wired", "no store", "no prompt block",
     "hasSkills:false", "has no effect", "no discovery handler",
     "no write surface",
+    // Added 2026-12-15: #11 sat at 已发布 while its cell still said
+    // "not registered" — exactly the shape this rule exists to catch.
+    "not registered",
   ];
   // A cell carrying any of these is explicitly telling the reader it is history.
   const HISTORICAL = /接线前|接线后|before wiring|as of 20\d\d-|历史|原缺口|was:/i;
