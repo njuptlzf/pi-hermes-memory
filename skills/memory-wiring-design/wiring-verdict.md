@@ -16,30 +16,62 @@ command" became a blanket excuse across eight CAP records).
 
 ## §A Verdict reasons (the backlog test)
 
-Every row that is not `wired` must carry **exactly one** of these, plus its
-re-open condition. A row with a vague reason is a defect: the next reader will
-either re-derive it wrong or treat it as unearned debt.
+**A verdict is not a label you pick — it is the residue of three facts you read
+first.** Picking a class first and justifying it afterwards is how #9 became
+"policy-shaped" (a negotiable division of labour) when the real fact was
+"upstream never exposed this channel to the agent at all". Always establish the
+three facts in order; the class then falls out.
 
-| Reason | Test — is it true? | Treatment | Re-open when |
+### Step 0 — the three facts (read the code, do not recall)
+
+| # | Fact to establish | Where to look | Why it decides the class |
 |---|---|---|---|
-| **forced** | The capability's **premise** does not exist in the tenant model: it assumes a project axis the tenant root replaces, scans an `AGENT_ROOT` legacy layout, or needs import-time `process.env` / `os.homedir()` / a spawned process. Not "we lack the implementation" — "the thing it operates on is not there". | 不做. Name the missing premise, not the missing code. | Never, unless the premise returns (the host reintroduces that axis). |
-| **policy-shaped** | Fully expressible in the tenant model, but **a division of responsibility says the provider must not own it** (e.g. the write surface of user directives belongs to the host, P5). | 不做. Cite the contract clause that assigns the ownership. | The host asks the provider to own that surface, or the contract changes. |
-| **no-consumer** | Expressible, but **no real consumer exists**: the host already has an equivalent product surface, or the triggering form does not exist (a TUI-only entry point with no in-host caller). | 不做, but record that it is a *timing* call, not a structural one. | A real product demand appears. Then re-enter — with policy language if it touches the host contract. |
-| **covered** | Expressible, but the capability is **already reachable through another export** (a handle method, a tool, or `promptSection()`). | 不做. Name the covering export — "no increment" is only honest with a pointer. | The covering export is removed or narrowed. |
-| **additive** | Expressible **and** a real gap with no covering export → **wire it**. | 接线. Name the wiring site (`file:line`). | — |
+| **F1** | What does the upstream code actually do, and through **which channel**? | the handler / tool registration | A channel is scoped to a **subject**: some are user-only (`registerCommand`), some model-only (`registerTool`), some both |
+| **F2** | Can that channel run **inside a tenant**? | does it read `process.env`/`os.homedir()`, spawn a process, need a `model` the host never passes, scan `AGENT_ROOT`? | If it can run, the upstream path is used — a rewrite is a **defect** (AGENTS.md §Porting) |
+| **F3** | Does a **real gap** remain once the channel is available? | is there already an export returning the same information? | "Real" means information the consumer cannot otherwise obtain — not "a different rendering" |
 
-**Only `forced` means "conceptually cannot connect".** The other three are
-"could, but should not now" — different reasons, different re-open conditions.
-Collapsing them into one label is what let #14/#16 (genuinely forced) and
-#9/#13/#15 (division-of-labour / no consumer) share a single wrong excuse.
+**One rule dominates all three**: the fork is an **adapter, not a product**. It
+may make upstream run inside a tenant; it may **not** add a capability, a
+channel, or a subject that upstream does not have. §Porting states it as *"a
+needless rewrite is a fork defect, not a feature"* — the same logic forbids
+inventing new surfaces. Every `forbidden` below traces to this, never to a
+taste-based safety opinion.
 
-**A command form is not a reason by itself.** Whether a `registerCommand` handler
-has a consumer in the deployed host is the `no-consumer` test, applied to that
-sub-surface. It is *never* a `forced` constraint: the registration is accepted in
-every mode (`loader.js:191`), `getCommand` does not filter by mode
-(`runner.js:361-398`), and `prompt()` dispatches a leading `/` to it
-(`agent-session.js:715`). A command can be unwired because nobody consumes its
-output — not because the transport is dead.
+### Step 1 — the classes (each is a fact pattern, not a preference)
+
+| Class | Fact pattern | Treatment | Re-open when |
+|---|---|---|---|
+| **not-applicable** | **F2 fails on the premise**: the thing it operates on does not exist in a tenant — `AGENT_ROOT` legacy layout, a shared dimension the tenant root replaces — or it needs import-time `process.env`/`os.homedir()`/a spawned process, with no injectable substitute. | 不做. Name the missing premise **and** whether a host injection could supply it. | A host injects the missing input (then re-judge — it becomes `blocked-by`). |
+| **forbidden** | **F1 shows the channel is subject-scoped and the proposal widens it**: upstream exposes the write surface only to the user (`registerCommand`) and the tool enum has no such target, so the fork must not hand it to the agent. | 不做. Cite the upstream line that scopes the channel. **Never cite "governance" without that line.** | Only if upstream itself widens the channel. |
+| **blocked-by N** | Expressible (**F2 passes**), but depends on a row that is not done yet (`#N`). | 不做 **for now**, labelled by the blocking row. This is a **queue position, not a refusal**. | The blocking row lands; then re-judge, it usually becomes `additive`. |
+| **redundant** | Expressible, and **F3 fails**: the same information is already obtainable — same string, same data, only a different presentation. | 不做. Name the export that already returns it. | That export is removed or narrowed. |
+| **idle** | Expressible, a genuine gap, but **no caller today** — the host has not built the entry point, or the product surface does not exist yet. | **待办, not 不做.** Recorded as work waiting for a caller. | A caller appears. "The host does not call it yet" is a to-do, never a blocker (AGENTS.md). |
+| **additive** | Expressible, real gap, no existing export, a caller plausibly reaches it. | **接线.** Name the wiring site (`file:line`). | — |
+
+**Only the first two mean "cannot or must not".** `blocked-by`, `redundant` and
+`idle` all describe capabilities the fork *could* have — they differ in *why it
+is not now*: waiting on a dependency, no information gain, or no caller. Writing
+any of them as "不做" hides a to-do as a closed decision. That is exactly what
+happened to #14 (a queue behind #7, written as a permanent refusal) and #13/#15
+(a missing host entry point, written as "no consumer, case closed").
+
+**A command form is never a class by itself.** Whether a `registerCommand`
+handler has a caller is the `idle` test applied to that sub-surface. It is never
+`not-applicable`: registration is accepted in every mode (`loader.js:191`),
+`getCommand` does not filter by mode (`runner.js:361-398`), and `prompt()`
+dispatches a leading `/` to it (`agent-session.js:715`).
+
+**Sub-surfaces are judged separately, always.** #9 is the canonical case: the
+read surface is wired, the **user** write surface is `idle` (no host command
+entry yet), and the **model** write surface is `forbidden` (upstream never
+exposed it). One row, three verdicts. Merging them into one "不做" is what made
+the entry look like a deliberate design decision instead of an unbuilt UI.
+
+### Step 2 — record format
+
+Every non-wired row carries: **class** + **the fact that decided it** (`file:line`)
++ **re-open condition**. When a row has several sub-surfaces, list them
+separately inside the same row.
 
 ## §B Difference classes (the in-scoped rewrite test)
 
@@ -47,14 +79,23 @@ When scoped code mirrors an upstream handler, classify **every** difference:
 
 | Class | Test | Treatment |
 |---|---|---|
-| **Forced** | Upstream path structurally unusable in-process: import-time `process.env`/`os.homedir()`, subprocess spawn, project axis replaced by tenant root, `model`/`modelRegistry` the host never passes | Rewrite in fork-owned files; record the constraint in the file header and design record |
+| **Forced** | Upstream path structurally unusable in-process: import-time `process.env`/`os.homedir()`, subprocess spawn, an `AGENT_ROOT`-derived path, or `model`/`modelRegistry` the host never passes | Rewrite in fork-owned files; record the constraint in the file header and design record |
 | **Unforced drift** | Literal default copied by hand, config field left unread, threshold hardcoded | **Defect** — delete it and read upstream's source of truth. Never a "defer" reason |
 | **Additive** | New option in a fork-owned type, no upstream file changed | Allowed; document why |
 
+**"Project axis" is not a forced constraint — name the actual line.** The tenant
+layout *does* carry `projectsRoot` (`roots.ts:57,132`), and `ProjectStoreRef` is
+just a `MemoryStore | null` with no project binding (`project-context.ts:3`), so
+the project *dimension* is expressible. What fails is the **detection** step:
+`detectProject()` resolves through `process.cwd()`, `os.homedir()` and
+`resolveProjectsRoot()` (`project.ts:99-122`). A host can inject the current
+project slug instead — which makes it `blocked-by`, not `not-applicable`. Whenever
+you want to write "project axis", name the function and the line it reads.
+
 Note the overlap with §A and the difference in scope: §B's **Forced** is about a
-*line of code* that cannot run as written; §A's **forced** is about a
-*capability* whose premise is absent. A command with no consumer is neither —
-it is §A `no-consumer`, and it never justifies editing an upstream file.
+*line of code* that cannot run as written; §A's **not-applicable** is about a
+*capability* whose premise is absent. A command with no caller is neither — it
+is §A `idle`, and it never justifies editing an upstream file.
 
 Rules that follow: read upstream config numbers (`MemoryConfig` fields), don't
 copy them; reuse upstream pure functions (`isCorrection`, `collectMessageParts`,

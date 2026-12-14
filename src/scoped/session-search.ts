@@ -138,7 +138,7 @@ Returns bounded conversation snippets with roles and timestamps from this sessio
 
       const totalMessages = getIndexedMessageCount(dbManager);
       if (totalMessages === 0) {
-        // No slash command here: registerCommand is inert under rpc and the
+        // No slash command here: the command form has no consumer, and the
         // tenant has no sessions directory to import (SESSION-SEARCH-DESIGN.md §4.2).
         const result: ScopedSessionSearchResult = {
           success: false,

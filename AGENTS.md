@@ -1,5 +1,31 @@
 # AGENTS.md
 
+## What this repository is — read this before judging any capability
+
+**The fork is an adapter, not a product.** Upstream (`chandra447/pi-hermes-memory`)
+owns the behavior; this repo owns one question: *can that behavior run inside a
+tenant boundary?* If it can, use the upstream path unchanged. If it cannot, change
+the minimum needed to make it run — and record which constraint forced the change.
+
+Three consequences, and every verdict in this repo derives from them:
+
+1. **A needless rewrite is a defect.** Convenience, taste, "cleaner", and assumed
+   performance are never reasons to diverge.
+2. **The fork may not add capability.** No new channel, no new tool target, no new
+   subject that upstream does not expose. A proposal that hands the agent a surface
+   upstream reserves for the user is out of scope — not because we think it is
+   unsafe, but because upstream does not have it. `forbidden` verdicts must cite
+   the upstream line that scopes the channel; "governance" without that line is an
+   invented rule.
+3. **"The host does not call it yet" is a to-do, not a blocker.** Fork never
+   decides what a product needs. A capability that runs but has no caller is
+   `idle` — queued work, not a closed row.
+
+When a verdict looks hard, the resolution is **never** to pick a label from the
+taxonomy and argue backwards. Establish three facts from code first — what
+upstream's channel is (`file:line`), whether it can run in a tenant, and whether a
+real gap remains — then the class is the residue. See `skills/memory-wiring-design/wiring-verdict.md` §A.
+
 ## Project overview
 
 This repository is the scoped fork of `pi-hermes-memory`: Hermes-style persistent memory for Pi, plus a host-neutral, multi-tenant adapter under `src/scoped/`. The upstream engine is kept close to upstream; fork-specific behavior lives under `src/scoped/`, `tests/scoped/` and `docs/fork/`.
@@ -149,7 +175,7 @@ upstream handler, classify every difference:
 accepted in every mode (`loader.js:191`), `getCommand` does not filter by mode
 (`runner.js:361-398`), and `prompt()` dispatches a leading `/` to it
 (`agent-session.js:715`). Whether a command has a consumer is a
-**no-consumer** verdict on that sub-surface, never a reason to rewrite upstream
+**idle** verdict on that sub-surface, never a reason to rewrite upstream
 code. `wiring-verdict.md` §A carries the full verdict taxonomy.
 
 Rules that follow from this:

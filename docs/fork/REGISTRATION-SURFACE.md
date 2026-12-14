@@ -56,7 +56,7 @@
 | C2 | `index.ts:399` | `/memory-insights` | 无 | **可接**（TASKS #10；能力尚无出口） | 命令形式无消费者，但库存+usage 统计无等价物 |
 | C3 | `index.ts:400` | `/memory-skills` | 无（能力经 B3 工具暴露） | 不接命令（TASKS #11 已发布；能力由 B3 覆盖） | 命令形式无消费者 |
 | C4 | `index.ts:401` | `/memory-interview` | 无 | **不做**（TASKS #13；no-consumer） | 触发入口属宿主 onboarding |
-| C5 | `index.ts:402` | `/memory-switch-project` | 无 | **不做**（TASKS #14；forced） | project 轴在租户模型里不存在 |
+| C5 | `index.ts:402` | `/memory-switch-project` | 无 | **延后**（TASKS #14；blocked-by #7） | 依赖 #7：租户布局已有 `projectsRoot`，缺 project slug 注入 |
 | C6 | `index.ts:403` | `/learn-memory-tool` | 无 | **不做**（TASKS #15；no-consumer） | 内容属宿主文档域 |
 | C7 | `index.ts:404` | `/memory-sync-markdown` | 无 | **不做**（TASKS #16；forced） | 扫 `AGENT_ROOT` 遗留布局 |
 | C8 | `index.ts:405` | `/memory-preview-context` | 无 | **不做**（TASKS #17；covered） | `promptSection()` 即注入文本本身 |

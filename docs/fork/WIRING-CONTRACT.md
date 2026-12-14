@@ -87,12 +87,13 @@ host 侧的契约形态与调用点由 host 仓库自己的接线文档负责；
 **`registerCommand` 不是 forced 理由**（2026-12-14 查证）：注册在任何 mode 都
 被接受（`loader.js:191`）、`getCommand` 不按 mode 过滤（`runner.js:361-398`）、
 `prompt()` 对 `/` 前缀直接派发（`agent-session.js:715`）。命令"该不该接"是
-**no-consumer** 判定（见 `wiring-verdict.md` §A），不是重写上游代码的通行证。
+**idle** 判定（见 `wiring-verdict.md` §A），不是重写上游代码的通行证。
 
 **两者的分工**：本节三类回答"改写 scoped 代码时这行差异算什么"；
-"某行到底接不接、不接是什么性质的拒绝"由 `wiring-verdict.md` §A 的五分类
-（forced / policy-shaped / no-consumer / covered / additive）回答。**只有 forced
-表示"概念上无法对接"**，其余三类是"能，但现在不该"，各有不同重开条件。
+"某行到底接不接、不接是什么性质的拒绝"由 `wiring-verdict.md` §A 的六分类
+（not-applicable / forbidden / blocked-by N / redundant / idle / additive）
+回答。**只有 not-applicable 与 forbidden 表示"不能或不该"**；其余三类描述
+的是 fork **能**有的能力，区别只在"为什么不是现在"。
 
 **缺注入字段不是上面任何一类——它是接线的一部分，不是 blocker。** fork 声明
 需要的注入后，由 host 侧在它自己的仓库补齐；fork 侧不因此判定功能"做不了"。
@@ -134,15 +135,14 @@ host 侧的契约形态与调用点由 host 仓库自己的接线文档负责；
      `session-maintenance.test.ts` case 10 钉住它会删合法会话）。
    - **无可观察差异**：接上后用户/模型都拿不到新东西 → **不接**，理由必须
      落到下面的五分类之一并指名"覆盖它的那个出口或缺失的消费者"。
-5. 不接的行，理由必须写成 `wiring-verdict.md` §A 五分类中的**一种**，并带
-   重开条件：`forced`（前提不存在：project 轴 / `AGENT_ROOT` 布局）/
-   `policy-shaped`（能表达但分工不归 provider）/ `no-consumer`（能表达但无
-   真实消费者）/ `covered`（已有出口可达，指名是哪个）/ `additive`（要接）。
-   **只有 `forced` 表示"概念上无法对接"**，其余是"能，但现在不该"，各有不同
-   重开条件。分类定义与例子只写在 `wiring-verdict.md` §A，本文件不复制。
+5. 不接的行，理由必须写成 `wiring-verdict.md` §A 六分类中的**一种**，并带
+   重开条件：`not-applicable`（前提不存在：`AGENT_ROOT` 布局 / 读 env）/
+   `forbidden`（upstream 只对某类主体开放，不得放宽）/ `blocked-by N`
+   （依赖未完成的行）/ `redundant`（无信息增量，指名已有出口）/ `idle`
+   （能表达但暂无调用方，是待办）/ `additive`（要接）。
    > `registerCommand` **不在** forced 清单里：注册与派发都与 mode 无关
    > （`loader.js:191` / `runner.js:361-398` / `agent-session.js:715`）。
-   > 命令无非是给哪条调用点判 `no-consumer`，而不是"传输层死了"。
+   > 命令无非是给哪条调用点判 `idle`，而不是"传输层死了"。
 6. **一个上游能力有多个子面时，必须逐子面判定——不得整体打包**
    （2026-12-10 用户明确，起因 #2）。一个 upstream 文件/hook 常同时承载
    可以表达的部分和被 forced 约束封死的部分。把两者合并成一个"不做"，

@@ -6,9 +6,10 @@
  * goal, reusing `consolidateViaCompletion` — the SAME single-prompt shrink
  * path the overflow-triggered auto-consolidation uses, with the same
  * requireShrink guarantee. No upstream file is touched; the upstream manual
- * surface (`/memory-consolidate`) is a forced class — inert `registerCommand`
- * in rpc, a subprocess child the scoped adapter must never spawn, and a
- * project target the tenant model rejects.
+ * surface (`/memory-consolidate`) is not ported as a command: its output has
+ * no consumer, its background path spawns a subprocess the scoped adapter must
+ * never spawn, and its project target has no binding in a tenant. The
+ * capability ships as `handle.compact()` instead.
  *
  * Boundary rules encoded here:
  *  - targets are `memory` and `failure` ONLY. The shared profile is capped

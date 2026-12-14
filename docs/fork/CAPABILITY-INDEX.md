@@ -49,7 +49,7 @@ upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
 | `/memory-insights` | [CAP-07](capability/CAP-07-memory-insights-command.md) | → TASKS #10 (可接) | applicable (additive: inventory + usage stats) | handle method or `memory` `view` action; not the command |
 | `/memory-skills` → `handle.listSkills()` | [CAP-08](capability/CAP-08-memory-skills-command.md) | → TASKS #11 | applicable-with-constraint | `config.skillsEnabled` |
 | `/memory-interview` | [CAP-09](capability/CAP-09-memory-interview-command.md) | → TASKS #13 | not-applicable | — |
-| `/memory-switch-project` | [CAP-10](capability/CAP-10-switch-project-command.md) | → TASKS #14 | not-applicable | — |
+| `/memory-switch-project` | [CAP-10](capability/CAP-10-switch-project-command.md) | → TASKS #14 (延后) | applicable once a project slug is injected | blocked-by #7 |
 | `/learn-memory-tool` | [CAP-11](capability/CAP-11-learn-memory-command.md) | → TASKS #15 | not-applicable | — |
 | `/memory-sync-markdown` | [CAP-12](capability/CAP-12-sync-markdown-command.md) | → TASKS #16 | not-applicable | — |
 | `/memory-preview-context` | [CAP-13](capability/CAP-13-preview-context-command.md) | → TASKS #17 | not-applicable | `handle.promptSection()` instead |
@@ -115,7 +115,7 @@ written. Do not restate them here. Current not-wired capabilities and their rows
 | project memory axis | #7 | 不做 |
 | `/memory-pin` authoring | #9 | 不做 |
 | `/memory-interview` | #13 | 不做 |
-| `/memory-switch-project` | #14 | 不做 |
+| `/memory-switch-project` | #14 | 延后 |
 | `/learn-memory-tool` | #15 | 不做 |
 | `/memory-sync-markdown` | #16 | 不做 |
 | `/memory-preview-context` | #17 | 不做 |

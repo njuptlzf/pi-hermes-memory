@@ -10,7 +10,8 @@
  * injects `complete` — correction detection (`src/scoped/correction.ts`) plus
  * background review and session flush (`src/scoped/review-flush.ts`), all three
  * sharing one background gate so their writes never overlap. What this is NOT: the full `src/index.ts`
- * surface. TUI commands are excluded on purpose (inert under rpc), and
+ * surface. TUI commands are excluded on purpose (no consumer for their
+ * output), and
  * session search is the current-session slice
  * (`src/scoped/session-search.ts`), not upstream's file-scanning variant —
  * the full entry's env-reading / child-process machinery is replaced by injected
@@ -231,7 +232,8 @@ export interface ScopedHermesHandle {
   reindexSessions(): Promise<SessionBackfillStats>;
   /**
    * List this tenant's procedural skills (backlog #11's rpc equivalent —
-   * `/memory-skills` uses registerCommand, a no-op under rpc). Scope-filtered
+   * `/memory-skills` is a command with no consumer; the capability ships as this
+   * handle method). Scope-filtered
    * to this tenant root; no project axis (#7 stays 不做).
    */
   listSkills(): Promise<readonly SkillIndex[]>;
