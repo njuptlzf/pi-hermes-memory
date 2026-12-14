@@ -17,7 +17,7 @@ path, distinct from the bounded incremental backfill that runs on open.
 ## 2. Is it applicable to a multi-tenant fork?
 
 **Yes, with a forced substitution.** Upstream's entry point is a TUI command
-(inert in rpc) and its `indexAllSessions` walks a sessions **directory**, which a
+(no consumer for its output) and its `indexAllSessions` walks a sessions **directory**, which a
 tenant does not have. The fork reuses the same walk over the host's `history`
 port instead, exposes it as `handle.reindexSessions()`, and maps it to the host's
 `reindexHistory()` port + `MaintenanceResult`.

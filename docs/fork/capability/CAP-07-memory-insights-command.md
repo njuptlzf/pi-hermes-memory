@@ -54,6 +54,6 @@ already exposes.
 
 ## 8. If not supported: why
 
-**Rejected because**: (a) TUI command is inert in rpc (`registerCommand` no-op);
+**Rejected because**: (a) the command form has no consumer — dispatch works, but its `ctx.ui.notify` output needs a host that renders it, and the capability itself is the gap (TASKS #10 is 可接 as a handle method / tool action, not as the command);
 (b) the underlying data is already reachable by the host. Neither is a
 preference — (a) is a forced constraint, (b) is the no-real-consumer gate.

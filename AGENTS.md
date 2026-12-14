@@ -141,9 +141,16 @@ upstream handler, classify every difference:
 
 | Class | Test | Required treatment |
 |---|---|---|
-| **Forced** | The upstream path is structurally unusable in-process: it spawns a process, reads `process.env`/`os.homedir()`, needs `model`/`modelRegistry` the host never passes, registers an inert rpc command, or assumes a project axis the tenant root replaces | Rewrite, and record the constraint in the file header |
+| **Forced** | The upstream path is structurally unusable in-process: it spawns a process, reads `process.env`/`os.homedir()`, needs `model`/`modelRegistry` the host never passes, or assumes a project axis the tenant root replaces | Rewrite, and record the constraint in the file header |
 | **Unforced drift** | Behavior or defaults diverge with no such constraint — a literal default copied by hand, a config field left unread, a threshold hardcoded | **Defect.** Delete the drift and read upstream's source of truth |
 | **Additive** | A new option upstream does not have, in a fork-owned type, changing no upstream file | Allowed; document why |
+
+**A `registerCommand` handler is not a forced constraint.** The registration is
+accepted in every mode (`loader.js:191`), `getCommand` does not filter by mode
+(`runner.js:361-398`), and `prompt()` dispatches a leading `/` to it
+(`agent-session.js:715`). Whether a command has a consumer is a
+**no-consumer** verdict on that sub-surface, never a reason to rewrite upstream
+code. `wiring-verdict.md` §A carries the full verdict taxonomy.
 
 Rules that follow from this:
 

@@ -39,7 +39,7 @@ verdict — it produces `docs/fork/<TOPIC>-DESIGN.md` using
 
 | # | Question | Pass condition |
 |---|---|---|
-| 1 | **Feasible in the tenant boundary?** | An equivalent signal exists. Upstream path structurally unusable (import-time env/homedir, subprocess, project axis, inert RPC command, host-never-passed model) ⇒ **forced** rewrite, record the constraint. Otherwise reuse upstream's pure function; a hand-copied default or unread config field is a **defect**. |
+| 1 | **Feasible in the tenant boundary?** | An equivalent signal exists. Upstream path structurally unusable (import-time env/homedir, subprocess, project axis, host-never-passed model) ⇒ **forced** rewrite, record the constraint. Otherwise reuse upstream's pure function; a hand-copied default or unread config field is a **defect**. A `registerCommand` handler is **not** in this list — acceptance and dispatch are mode-independent; whether a command has a consumer is a `no-consumer` verdict, see `wiring-verdict.md` §A. |
 | 2 | **Worth it?** | Restate in host-expected behavioral language; apply the provider-swap counterfactual (still meaningful + conformance writable?). Then check for a real consumer. Mechanism parameters never enter the host contract. |
 | 3 | **Source-safe / merge-conflict safe?** | Fork the boundary, not the engine. Prefer injected config in fork-owned files; register every upstream-file delta in `divergences.json` with a baseline. Ask: after an upstream merge, how many conflict points? Zero is the target; >0 needs justification. |
 | 4 | **Scenario proof** | Without: what concrete action fails/degrades today (`file:line`)? With: what works? Where does the improvement surface (prompt / retrieval / capability / admin)? |

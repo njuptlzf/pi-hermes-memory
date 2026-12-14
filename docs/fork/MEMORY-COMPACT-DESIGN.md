@@ -24,7 +24,7 @@
   the automatic consolidation is deliberately deferred and the error text
   instructs the caller to *"consolidate manually first"* — but in a host there
   is **no manual path**: upstream's `/memory-consolidate` is a
-  `pi.registerCommand` (`src/handlers/auto-consolidate.ts:636`), inert in rpc
+  `pi.registerCommand` (`src/handlers/auto-consolidate.ts:636`), whose output has no consumer
   mode (AGENTS forced class), and the scoped entry never mounts it. The grace
   window is a dead letter: the tenant can only retry-and-refuse until the
   window lapses. A second degraded mode: with no `complete` injected,
@@ -55,7 +55,7 @@
    manually first" deferral instead).
 3. **Upstream's manual command is a forced class.** `registerConsolidateCommand`
    (`auto-consolidate.ts:626-725`) registers `memory-consolidate` via
-   `pi.registerCommand` (inert in rpc), iterates an optional **project** target
+   `pi.registerCommand` (no consumer for its output), iterates an optional **project** target
    (`:659-665`, the axis row #7 rejects), and its heavy path
    `triggerConsolidation` (`:321-621`) uses `execChildPrompt` — a subprocess
    (`:438,:504`) the scoped adapter must never spawn. What survives the

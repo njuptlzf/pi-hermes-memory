@@ -21,7 +21,7 @@ injected into every session.
 - **Injection: applicable and wired.** The fork reads `layout.standingFile`
   (absolute, beside `USER.md` at the user level) and renders it last in
   `promptSection()`. See CAP-34.
-- **Authoring command: not-applicable.** `registerCommand` is inert in rpc. More
+- **Authoring command: not-applicable (policy-shaped).** The command form has no consumer, and the write surface of user directives belongs to the host (P5). More
   importantly, an agent-writable pin surface is a governance problem: pinned
   rules are the *user's* directives, and letting the model write them would let
   it promote its own instructions to "user-pinned". Upstream's own placement

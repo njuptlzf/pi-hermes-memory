@@ -115,10 +115,16 @@ basis. The recurring pattern:
   #17, `dcb07c3`) and was consumed by the backfill slice; only the #4 tail
   (retention / `session_files` metadata / ephemeral cleanup / recovery sidecar)
   remains open.
-- **Not done** means the host design deliberately has no place for it. A project
-  axis would reintroduce the shared dimension the host removed; TUI commands are
-  inert in rpc; repair and migration commands have no gap to fill because tenant
-  roots are host-computed and the FTS5 mirror is reconciled on every open.
+- **Not done** carries one of five reasons from `wiring-verdict.md` §A — never a
+  single catch-all. A project axis is **forced** (the tenant root replaces that
+  shared dimension, so the premise is absent); the standing write surface is
+  **policy-shaped** (P5 assigns it to the host); onboarding and tool guides are
+  **no-consumer** (the host owns those product surfaces); preview-context is
+  **covered** (`promptSection()` already returns the injected text); repair and
+  migration are **forced** (they scan `AGENT_ROOT` legacy layouts that tenant
+  roots do not have, and the FTS5 mirror is reconciled on every open). TUI
+  command *forms* in general are not a reason at all: dispatch works in every
+  mode, and whether a command has a consumer is judged per row.
 - **Adopted** (#5 correction detection, #6 tool-call review nudge, #8 standing
   instructions, #21/#22 config passthrough) are **all complete** as of
   2026-11-23; see `TASKS.md` for commits. There is no "pending scheduling" backlog

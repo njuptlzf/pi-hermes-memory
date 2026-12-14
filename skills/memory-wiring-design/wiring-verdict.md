@@ -3,15 +3,58 @@
 Companion to `SKILL.md`. Read when judging question 2 (semantic worth) or
 re-checking a stale backlog verdict.
 
-## Difference classification (the fork-side test)
+## Two different tables — do not conflate them
+
+There are two classification jobs and they answer different questions. Mixing
+them produces verdicts that look rigorous and are not (that is how "inert rpc
+command" became a blanket excuse across eight CAP records).
+
+| Table | Answers | Used when |
+|---|---|---|
+| **§A Verdict reasons** | *Should this candidate be wired? If not, what kind of "no" is it?* | Judging a backlog row / a newly surfaced candidate |
+| **§B Difference classes** | *When scoped code mirrors upstream, what kind of difference is this line?* | Rewriting an upstream handler inside `src/scoped/` |
+
+## §A Verdict reasons (the backlog test)
+
+Every row that is not `wired` must carry **exactly one** of these, plus its
+re-open condition. A row with a vague reason is a defect: the next reader will
+either re-derive it wrong or treat it as unearned debt.
+
+| Reason | Test — is it true? | Treatment | Re-open when |
+|---|---|---|---|
+| **forced** | The capability's **premise** does not exist in the tenant model: it assumes a project axis the tenant root replaces, scans an `AGENT_ROOT` legacy layout, or needs import-time `process.env` / `os.homedir()` / a spawned process. Not "we lack the implementation" — "the thing it operates on is not there". | 不做. Name the missing premise, not the missing code. | Never, unless the premise returns (the host reintroduces that axis). |
+| **policy-shaped** | Fully expressible in the tenant model, but **a division of responsibility says the provider must not own it** (e.g. the write surface of user directives belongs to the host, P5). | 不做. Cite the contract clause that assigns the ownership. | The host asks the provider to own that surface, or the contract changes. |
+| **no-consumer** | Expressible, but **no real consumer exists**: the host already has an equivalent product surface, or the triggering form does not exist (a TUI-only entry point with no in-host caller). | 不做, but record that it is a *timing* call, not a structural one. | A real product demand appears. Then re-enter — with policy language if it touches the host contract. |
+| **covered** | Expressible, but the capability is **already reachable through another export** (a handle method, a tool, or `promptSection()`). | 不做. Name the covering export — "no increment" is only honest with a pointer. | The covering export is removed or narrowed. |
+| **additive** | Expressible **and** a real gap with no covering export → **wire it**. | 接线. Name the wiring site (`file:line`). | — |
+
+**Only `forced` means "conceptually cannot connect".** The other three are
+"could, but should not now" — different reasons, different re-open conditions.
+Collapsing them into one label is what let #14/#16 (genuinely forced) and
+#9/#13/#15 (division-of-labour / no consumer) share a single wrong excuse.
+
+**A command form is not a reason by itself.** Whether a `registerCommand` handler
+has a consumer in the deployed host is the `no-consumer` test, applied to that
+sub-surface. It is *never* a `forced` constraint: the registration is accepted in
+every mode (`loader.js:191`), `getCommand` does not filter by mode
+(`runner.js:361-398`), and `prompt()` dispatches a leading `/` to it
+(`agent-session.js:715`). A command can be unwired because nobody consumes its
+output — not because the transport is dead.
+
+## §B Difference classes (the in-scoped rewrite test)
 
 When scoped code mirrors an upstream handler, classify **every** difference:
 
 | Class | Test | Treatment |
 |---|---|---|
-| **Forced** | Upstream path structurally unusable in-process: import-time `process.env`/`os.homedir()`, subprocess spawn, project axis replaced by tenant root, inert RPC command, `model`/`modelRegistry` the host never passes | Rewrite in fork-owned files; record the constraint in the file header and design record |
+| **Forced** | Upstream path structurally unusable in-process: import-time `process.env`/`os.homedir()`, subprocess spawn, project axis replaced by tenant root, `model`/`modelRegistry` the host never passes | Rewrite in fork-owned files; record the constraint in the file header and design record |
 | **Unforced drift** | Literal default copied by hand, config field left unread, threshold hardcoded | **Defect** — delete it and read upstream's source of truth. Never a "defer" reason |
 | **Additive** | New option in a fork-owned type, no upstream file changed | Allowed; document why |
+
+Note the overlap with §A and the difference in scope: §B's **Forced** is about a
+*line of code* that cannot run as written; §A's **forced** is about a
+*capability* whose premise is absent. A command with no consumer is neither —
+it is §A `no-consumer`, and it never justifies editing an upstream file.
 
 Rules that follow: read upstream config numbers (`MemoryConfig` fields), don't
 copy them; reuse upstream pure functions (`isCorrection`, `collectMessageParts`,

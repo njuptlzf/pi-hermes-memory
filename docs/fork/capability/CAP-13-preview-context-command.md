@@ -48,4 +48,5 @@ retrieval block); a debug surface is a one-line call to it.
 ## 8. If not supported: why
 
 **Rejected because** the host can obtain the same text by calling
-`promptSection()`, and the command transport is inert in rpc.
+`promptSection()`, which already returns the exact injected text (the host calls it at
+`session.ts:1070`), and the command form adds no increment.

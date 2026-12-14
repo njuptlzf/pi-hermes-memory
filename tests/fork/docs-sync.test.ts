@@ -491,6 +491,50 @@ test("规则⑪：注册面清单的锚点存在，状态词与 TASKS 不矛盾"
   assert.deepEqual(mismatches, [], `注册面清单与 TASKS 矛盾：${mismatches.join("; ")}`);
 });
 
+// --- rule ⑫: a 不做 row must carry one of the five reason classes ---
+// The reason taxonomy lives in wiring-verdict.md §A precisely so a row cannot
+// say "不做" with a hand-wave. Eight CAP records once repeated "inert in rpc"
+// as if it were a forced constraint; verification showed dispatch works in
+// every mode and the real reason was per-row. Without this rule the same
+// unverified phrase can be reintroduced by the next edit.
+test("规则⑫：不做行必须标注五分类理由之一，且禁止未经证实的「rpc inert」", () => {
+  const text = read("docs/fork/TASKS.md");
+  const start = text.indexOf("## Backlog");
+  const end = text.indexOf("## Upstream sync review", start);
+  assert.ok(start >= 0 && end > start, "TASKS.md 缺 Backlog 锚点——规则⑫空转即失效");
+
+  const CLASSES = ["forced", "policy-shaped", "no-consumer", "covered", "additive"];
+  const offenders: string[] = [];
+  let judged = 0;
+
+  for (const line of text.slice(start, end).split(/\r?\n/)) {
+    const cells = line.split("|").map((c) => c.trim());
+    if (cells.length < 7 || !Number.isFinite(Number(cells[1]))) continue;
+    const id = Number(cells[1]);
+    if (!/不做|延后/.test(cells[2]!)) continue;
+    judged++;
+    const analyse = cells[6] ?? "";
+    if (!CLASSES.some((c) => analyse.includes(c))) {
+      offenders.push(`#${id} 标了「${cells[2]}」但没有五分类理由`);
+    }
+    if (/inert in rpc|inert rpc command|no-op in rpc/i.test(analyse)) {
+      offenders.push(`#${id} 仍用未经证实的「rpc inert」作为理由`);
+    }
+  }
+
+  assert.ok(judged >= 5, `不做/延后行解析异常（${judged} 行）——守卫不可用`);
+  assert.deepEqual(offenders, [], `判定理由不合格：${offenders.join("; ")}`);
+
+  // The taxonomy itself must stay defined in one place.
+  const verdict = read("skills/memory-wiring-design/wiring-verdict.md");
+  for (const c of CLASSES) {
+    assert.ok(
+      verdict.includes(`**${c}**`),
+      `wiring-verdict.md §A 缺少分类 ${c}——分类定义必须集中在这里`,
+    );
+  }
+});
+
 // --- self-check: the guard itself catches drift (agent-chat rule ④⑤ pattern) ---
 test("守卫自检：版本锚点匹配器真的抓得到漂移，正常文本要放过", () => {
   // A stale provider line must parse.
