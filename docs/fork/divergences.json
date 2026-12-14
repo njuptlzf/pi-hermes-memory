@@ -1595,6 +1595,16 @@
       "risk": "new",
       "anchors": [],
       "baseBlob": null
+    },
+    {
+      "path": ".gitignore",
+      "status": "applied",
+      "surface": "repo config",
+      "change": "ignore .serena and .trae/ (local IDE tool spill) so they never enter the fork-delta gate",
+      "reason": "Fork-local tooling ignores; upstream has no equivalent. Keeps the gate focused on real deltas.",
+      "risk": "low",
+      "anchors": [],
+      "baseBlob": "854903164902f754fc29a1560e0a0973bf0c76bf"
     }
   ]
 }
