@@ -9,7 +9,8 @@ import { openScopedHermesMemory, type ScopedHermesHandle } from "../../src/scope
 /**
  * Backlog #1/#2/#11 — procedural skills wired into the scoped fork.
  * Tenant-scoped store, upstream tool reused after the lazy AGENT_ROOT fix,
- * `listSkills()` as the rpc equivalent of the inert `/memory-skills` command.
+ * `listSkills()` is the host-facing shape; the `/memory-skills` COMMAND is
+ * registered too (`entry.ts` §9) — a command UI consumes that, tests use this.
  */
 
 const roots: string[] = [];

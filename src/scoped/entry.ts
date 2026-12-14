@@ -6,25 +6,34 @@
  * FTS5 mirror per scope, the write tool, the `memory_search` read tool, a
  * policy prompt built from what is actually mounted, verbatim current-session
  * recall (`session_search` + live turn indexing, `src/scoped/session-search.ts`),
- * and — when the host
- * injects `complete` — correction detection (`src/scoped/correction.ts`) plus
- * background review and session flush (`src/scoped/review-flush.ts`), all three
- * sharing one background gate so their writes never overlap. What this is NOT: the full `src/index.ts`
- * surface. TUI commands are excluded on purpose (no consumer for their
- * output), and
- * session search is the current-session slice
- * (`src/scoped/session-search.ts`), not upstream's file-scanning variant —
- * the full entry's env-reading / child-process machinery is replaced by injected
- * parameters, for three reasons that are contract requirements of an
- * in-process host, not preferences:
+ * the six user-facing commands a tenant can serve (see the §9 block in `mount`),
+ * and — when the host injects `complete` — correction detection
+ * (`src/scoped/correction.ts`) plus background review and session flush
+ * (`src/scoped/review-flush.ts`), all three sharing one background gate so
+ * their writes never overlap.
+ *
+ * Two of the full entry's mechanisms are replaced rather than copied, for
+ * contract requirements of an in-process host, not preferences:
  *
  *   1. The full entry reads `process.env` / `os.homedir()` (host owns configuration).
  *   2. Its background work spawns a `pi` child process, but an in-process host
  *      owns process lifetime; review/flush here use the injected completion
  *      callback instead (see review-flush.ts).
- *   3. `register*Command` handlers fire (pi.prompt() dispatches "/..."), but their
- *      output goes through `pi.sendMessage()`, which the rpc host does not provide —
- *      the command runs and is invisible. Broken output path, not a dead registration.
+ *
+ * What this is NOT, and why (each verified, not assumed):
+ *
+ *   - `/memory-switch-project` and `/memory-sync-markdown` are absent because
+ *     their handlers read a machine-level project axis / `AGENT_ROOT` layout
+ *     (`switch-project.ts:22-31`, `sync-markdown-memories.ts:52-72`).
+ *   - `/memory-consolidate` is absent because its handler consolidates through
+ *     `runDirectMemoryCompletion(ctx.model, ctx.modelRegistry)`, a second LLM
+ *     path beside the host-injected `complete`; `handle.compact()` is the same
+ *     action on the injected path.
+ *   - The other six commands ARE registered (see the §9 block in `mount`).
+ *     An earlier version of this header claimed commands were "a TUI-only
+ *     surface" whose output went through `pi.sendMessage()`. Both halves were
+ *     false: registration is mode-independent and handlers speak `ctx.ui`,
+ *     which every deployed host bridges.
  *
  * The search mirror is deliberately per-scope and lives under `memoryDir`: the
  * host's `runtimeRoot` is shared across tenants and must never hold a tenant's
@@ -54,6 +63,17 @@ import { guardCompletion, type CompletionLimits } from "./completion-guard.js";
 import { registerMemorySearchTool } from "../tools/memory-search-tool.js";
 import { registerMemoryTool } from "../tools/memory-tool.js";
 import { registerSkillTool } from "../tools/skill-tool.js";
+// Upstream's user-facing commands (src/index.ts §"9. Register commands").
+// Ported here because every one of them runs inside a tenant: each needs only a
+// store / dbManager / injected config and speaks through `ctx.ui`, which the
+// host bridges. The three that are NOT ported are named at the mount site with
+// the constraint that excludes them.
+import { registerInsightsCommand } from "../handlers/insights.js";
+import { registerSkillsCommand } from "../handlers/skills-command.js";
+import { registerInterviewCommand } from "../handlers/interview.js";
+import { registerLearnMemoryCommand } from "../handlers/learn-memory.js";
+import { registerPreviewContextCommand } from "../handlers/preview-context.js";
+import { registerStandingPinCommand } from "../handlers/standing-pin.js";
 import { attachRetrieval, type RetrievalBudget } from "./retrieval.js";
 import type { MemoryStore } from "../store/memory-store.js";
 import type { SkillStore } from "../store/skill-store.js";
@@ -438,6 +458,48 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       // Gated by config.skillsEnabled exactly as upstream gates index.ts:345;
       // the same value drives hasSkills in promptSection() above.
       if (skillsEnabled) registerSkillTool(observedPi, skillStore);
+
+      // A host declines the command surface by withholding the method: an
+      // ExtensionAPI that omits `registerCommand` (a wrapper that strips it,
+      // or a minimal in-process harness) gets the tenant mounted without
+      // commands instead of a throw. This is the host's half of the split —
+      // the fork never decides whether a product exposes "/" input.
+      const canRegisterCommands =
+        typeof (pi as { registerCommand?: unknown }).registerCommand === "function";
+
+      // ── Upstream §9: user-facing commands, ported ──────────────────────────
+      // Faithful to src/index.ts:399-407 — same six registrations, same pi
+      // handle (`memoryPi` upstream = our `observedPi`), same argument shape
+      // with the project refs pinned to null (a tenant has no project binding;
+      // `()` keeps the commands' project branches inert exactly as the memory
+      // tool's `() => null` does).
+      //
+      // The original scoped entry skipped these on the claim that commands are
+      // a "TUI-only surface the host does not run". That was never true: the
+      // registration is mode-independent (pi loader.js:191), `prompt()` hands a
+      // leading "/" to the handler (agent-session.js:715), and `ctx.ui.notify`
+      // reaches a web host (agent-chat: SSE `ui_notify` → CUSTOM `notify` →
+      // toast). Omitting a path upstream runs is a divergence, not a saving.
+      //
+      // Three are still NOT registered, each for its own constraint:
+      //   /memory-switch-project  resolveProjectsRoot() + readdir (switch-project.ts:22-31)
+      //                           — assumes a machine-level project axis
+      //   /memory-sync-markdown   readdirSync(agentRoot) (sync-markdown-memories.ts:52-72)
+      //                           — scans an AGENT_ROOT legacy layout
+      //   /memory-consolidate     its handler consolidates through
+      //                           runDirectMemoryCompletion(ctx.model, ctx.modelRegistry)
+      //                           (auto-consolidate.ts:340, review-memory-ops.ts:775-784),
+      //                           a SECOND LLM path that bypasses the host-injected
+      //                           `complete`. The same action ships as
+      //                           `handle.compact()`, which uses that injection.
+      if (canRegisterCommands) {
+        registerInsightsCommand(observedPi, store, () => null, () => null, dbManager);
+        registerSkillsCommand(pi, skillStore);
+        registerInterviewCommand(observedPi, store);
+        registerLearnMemoryCommand(pi);
+        registerPreviewContextCommand(observedPi, store, () => null, () => null, config, standingStore);
+        if (standingStore) registerStandingPinCommand(pi, standingStore);
+      }
       // session_search + live indexing of the current session
       // (SESSION-SEARCH-DESIGN.md §4.2): the tool registers through the
       // metrics Proxy like the others; the index listeners attach to the raw

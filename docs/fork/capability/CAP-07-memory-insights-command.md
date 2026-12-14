@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Verdict** | TASKS #10 — pointer only; the fact lives in `TASKS.md`. |
-| **Multi-tenant** | not-applicable |
+| **Multi-tenant** | applicable |
 | **Upstream surface** | `src/handlers/insights.ts:71` (`registerInsightsCommand`) |
 | **Fork state today** | `none` — no `registerCommand` under `src/scoped/` |
 | **Enablement** | n/a |
@@ -16,30 +16,27 @@ entries, and the active project's entries, formatted as a TUI panel.
 
 ## 2. Is it applicable to a multi-tenant fork?
 
-**No — not applicable.** Two independent reasons, either sufficient:
-
-- **Inert transport.** It is a `registerCommand` handler. Under rpc mode
-  (`selfInjects:false`, host owns the UI) `registerCommand` is a no-op, so
-  registering it produces dead surface. This is the forced class in
-  `AGENTS.md`'s list.
-- **No capability behind it.** The host can already read the same data: memory
-  files live under `layout.memoryDir`, and `memory_search` answers the same
-  questions. There is no information the command exposes that a host-side view
-  or the mounted search tool cannot.
+**Yes — wired.** The handler needs `store`, `dbManager` and the project refs
+(pinned to `() => null`, so its project branch stays inert); its output goes
+through `ctx.ui.notify`, which every deployed host bridges. The earlier
+`not-applicable` verdict rested on "a command's output needs a TUI" — false:
+dispatch is mode-independent and a web host renders `notify` (corrected
+2026-12-15).
 
 ## 3. Fork state today
 
-`grep -rn "memory-insights" src/scoped/` → no hits. Nothing is mounted.
+Registered in `src/scoped/entry.ts` §9 (`registerInsightsCommand`). TASKS #10 = 已实现.
 
 ## 4. What is missing
 
-Nothing that should be added. The *data* is available; only the TUI presentation
-is absent, and presentation belongs to the host.
+Nothing on the **command** face. The **model-facing** enumeration gap stays:
+`memory_search` caps at 20 rows (`memory-search-tool.ts`) and the usage
+signals have no read exit. That is a separate surface — do not treat it as
+this row's remainder.
 
 ## 5. How to turn it on
 
-Not applicable. If a host wants an inventory view, it reads the tenant's files or
-calls `memory_search`; no fork change is required.
+Nothing to enable — the command is registered on every mount.
 
 ## 6. What capability it adds
 
@@ -54,6 +51,5 @@ already exposes.
 
 ## 8. If not supported: why
 
-**Rejected because**: (a) the command form has no consumer — dispatch works, but its `ctx.ui.notify` output needs a host that renders it, and the capability itself is the gap (TASKS #10 is 可接 as a handle method / tool action, not as the command);
-(b) the underlying data is already reachable by the host. Neither is a
-preference — (a) is a forced constraint, (b) is the no-real-consumer gate.
+n/a — the command is supported (see §2). Status is kept in TASKS #10.
+

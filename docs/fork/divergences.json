@@ -1605,6 +1605,16 @@
       "risk": "low",
       "anchors": [],
       "baseBlob": "854903164902f754fc29a1560e0a0973bf0c76bf"
+    },
+    {
+      "path": "tests/scoped/commands.test.ts",
+      "status": "applied",
+      "surface": "scoped entry",
+      "change": "4 cases: the six upstream §9 commands register on mount, the three with a named constraint stay out, a ported handler runs and its output lands on ctx.ui.notify, single-mount guard still holds",
+      "reason": "Fork-owned file. Upstream registers commands unconditionally; the scoped entry omitted them for months on a false premise. This test pins the port so the omission cannot silently return.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
     }
   ]
 }

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Verdict** | TASKS #11 — pointer only; the fact lives in `TASKS.md`. |
-| **Multi-tenant** | applicable-with-constraint (command inert; handle method instead) |
+| **Multi-tenant** | applicable-with-constraint |
 | **Upstream surface** | `src/handlers/skills-command.ts:1261` (`registerSkillsCommand`) |
 | **Fork state today** | `handle.listSkills()` at `entry.ts:232` |
 | **Enablement** | gated by `config.skillsEnabled` |
@@ -16,31 +16,23 @@ external skills, with their commands and metadata.
 
 ## 2. Is it applicable to a multi-tenant fork?
 
-**Yes, via the handle, not the command.** The command form has no consumer in
-  the deployed host (dispatch works; `ctx.ui` output needs a renderer), so
-the command form is rejected. The rpc-equivalent surface is a handle method —
-the same route taken for `/memory-pin` and `/memory-consolidate`.
-
-Unlike `/memory-insights` (#10), this one *does* carry unique information: the
-skill index is produced by the `SkillStore`, and no other mounted tool lists it.
+**Yes — wired, in three shapes.** The command lists this tenant's
+`layout.skillsDir`; the `skill_manage` tool lets the agent read/write there;
+`handle.listSkills()` serves the host and tests. Command registration is
+mode-independent — the earlier "command inert / handle instead" wording was
+the same false premise (corrected 2026-12-15).
 
 ## 3. Fork state today
 
-- `entry.ts:232` — `listSkills(): Promise<readonly SkillIndex[]>`, scope-filtered
-  to this tenant root, `no project axis`.
-- Tests: `tests/scoped/skills.test.ts` covers two-tenant isolation and
-  `listSkills()` staying functional when the tool is gated off (parity with
-  upstream, which builds the store unconditionally and gates only registration).
+Command + tool both mounted (`entry.ts` §9 and the tool block); `config.skillsEnabled` gates the tool exactly as upstream gates `index.ts:345`. TASKS #11 = 已发布.
 
 ## 4. What is missing
 
-`none` on the fork. The host-side call site is the host repo's slice.
+Nothing.
 
 ## 5. How to turn it on
 
-`config.skillsEnabled` (Chain A). When false, `skill_manage` is not mounted and
-`hasSkills` is false; `listSkills()` still works (it reads the store, not the
-tool), matching upstream's registration/store split.
+`config.skillsEnabled` (default true) gates the **tool**; the command lists whatever the tenant store holds.
 
 ## 6. What capability it adds
 
@@ -62,4 +54,5 @@ already registered).
 
 ## 8. If not supported: why
 
-Not applicable — supported. Only the TUI command form is rejected (no consumer for its output).
+n/a — the command is supported (see §2). Status is kept in TASKS #11.
+
