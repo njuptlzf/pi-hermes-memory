@@ -112,7 +112,7 @@ that must be *present* rather than *retrievable*.
 ### 0.6 What it does not give the user
 
 No in-chat authoring: row #9 (`/memory-pin`) stays 不做 because
-`registerCommand` is inert in rpc mode (`entry.ts:20`), and a model-callable
+`registerCommand` has no consumer in the host (`entry.ts:20`), and a model-callable
 "pin" tool would hand the model write access to the one block that is supposed
 to be user-authored only (`standing-instructions.ts:12-16`). Authoring is the
 host's or the user's editor's job — the host writes
@@ -170,7 +170,8 @@ divergence at all.
 | load timing | `src/index.ts:300` — `await standingStore.load()` in `session_start`, before `ensureMemoryReady` | **no.** The comment at `index.ts:299` ("Pinned directives must not depend on migration/SQLite being healthy") is a reason to keep the load *independent*, not a reason to hook `session_start`; scoped loads on first render (§4.3) |
 | render | `src/index.ts:313` → `buildPromptContext(…)` → `src/prompt-context.ts:51,58,65-70` appends the block **last**, in every mode | **ordering yes, assembler no.** `buildPromptContext` routes the policy through `resolveMemoryPolicyPrompt()`, the single-user prompt `src/scoped/policy.ts:1-15` exists to replace |
 | budget | `STANDING_MAX_ENTRIES = 20`, `STANDING_MAX_CHARS = 2000` (`src/constants.ts:107-108`), enforced in `render()` (`standing-instructions.ts:160-192`) | **yes, unchanged** — imported, never restated |
-| writes | `add` / `remove` / `clear` (`standing-instructions.ts:90-145`), reached only from `/memory-pin` (`src/handlers/standing-pin.ts:52`) | **no.** `registerCommand` is inert in rpc mode (`entry.ts:20`); row #9 is 不做. Scoped mounts **no** write path |
+| writes | `add` / `remove` / `clear` (`standing-instructions.ts:90-145`), reached only from `/memory-pin` (`src/handlers/standing-pin.ts:52`) | **no.** `registerCommand` has no consumer in the host (`entry.ts:20`), and the write surface
+belongs to the host by division of responsibility; row #9 is 不做 (policy-shaped). Scoped mounts **no** write path |
 | legacy migration | 4th ctor arg (`standing-instructions.ts:54`) | **no.** Tenant roots are host-computed; there is no legacy file to migrate (#20 verdict: 不做) |
 
 The provenance argument in the store's own header

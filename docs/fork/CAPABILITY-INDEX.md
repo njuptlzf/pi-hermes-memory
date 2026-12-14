@@ -46,7 +46,7 @@ upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
 | Capability | Record | Where the verdict lives | Multi-tenant | Enablement |
 |---|---|---|---|---|
 | `/memory-consolidate` → `handle.compact()` | [CAP-06](capability/CAP-06-manual-consolidate.md) | → TASKS #12 | applicable-with-constraint | `ctx.complete` |
-| `/memory-insights` | [CAP-07](capability/CAP-07-memory-insights-command.md) | → TASKS #10 | not-applicable | — |
+| `/memory-insights` | [CAP-07](capability/CAP-07-memory-insights-command.md) | → TASKS #10 (可接) | applicable (additive: inventory + usage stats) | handle method or `memory` `view` action; not the command |
 | `/memory-skills` → `handle.listSkills()` | [CAP-08](capability/CAP-08-memory-skills-command.md) | → TASKS #11 | applicable-with-constraint | `config.skillsEnabled` |
 | `/memory-interview` | [CAP-09](capability/CAP-09-memory-interview-command.md) | → TASKS #13 | not-applicable | — |
 | `/memory-switch-project` | [CAP-10](capability/CAP-10-switch-project-command.md) | → TASKS #14 | not-applicable | — |
@@ -114,7 +114,6 @@ written. Do not restate them here. Current not-wired capabilities and their rows
 | custom message types as user input | #26 | 延后 |
 | project memory axis | #7 | 不做 |
 | `/memory-pin` authoring | #9 | 不做 |
-| `/memory-insights` | #10 | 不做 |
 | `/memory-interview` | #13 | 不做 |
 | `/memory-switch-project` | #14 | 不做 |
 | `/learn-memory-tool` | #15 | 不做 |

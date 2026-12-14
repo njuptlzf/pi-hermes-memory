@@ -16,7 +16,8 @@ external skills, with their commands and metadata.
 
 ## 2. Is it applicable to a multi-tenant fork?
 
-**Yes, via the handle, not the command.** `registerCommand` is inert in rpc, so
+**Yes, via the handle, not the command.** The command form has no consumer in
+  the deployed host (dispatch works; `ctx.ui` output needs a renderer), so
 the command form is rejected. The rpc-equivalent surface is a handle method —
 the same route taken for `/memory-pin` and `/memory-consolidate`.
 
@@ -61,4 +62,4 @@ already registered).
 
 ## 8. If not supported: why
 
-Not applicable — supported. Only the TUI command form is rejected (inert in rpc).
+Not applicable — supported. Only the TUI command form is rejected (no consumer for its output).

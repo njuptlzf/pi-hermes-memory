@@ -49,5 +49,5 @@ and then normal profile writes.
 ## 8. If not supported: why
 
 **Rejected because** onboarding is a host/product responsibility and the command
-is inert in rpc. A provider that owns a first-run interview would also have to
+has no consumer in the host, which owns its own onboarding. A provider that owns a first-run interview would also have to
 own identity and consent, which it does not.

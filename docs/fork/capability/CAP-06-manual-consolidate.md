@@ -19,7 +19,8 @@ instruction is unfulfillable.
 ## 2. Is it applicable to a multi-tenant fork?
 
 **Yes, with a forced substitution.** The upstream entry point is a TUI
-`registerCommand`, which is a no-op in rpc mode — wiring it would be dead
+`registerCommand`, whose output goes through `ctx.ui.*` and reaches only a host
+that renders it — wiring the command would add a surface no consumer reads
 surface. The fork exposes the same operation as a handle method instead
 (`handle.compact()`), and the provider maps it to the host's `MaintenanceResult`
 shape. The capability is identical; only the transport differs.
@@ -74,4 +75,4 @@ Upstream files touched: **none**.
 ## 8. If not supported: why
 
 Not applicable — supported. The TUI command itself stays unwired by design
-(inert in rpc).
+(no consumer for its output).

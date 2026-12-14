@@ -52,20 +52,26 @@
 
 | # | 上游调用点 | 命令 | scoped 对应 | 状态 | 断点 |
 |---|---|---|---|---|---|
-| C1 | `index.ts:393` | `/memory-consolidate` | 无 | 不接命令（TASKS #6 已实现，能力走工具路径） | `pi.sendMessage()` 宿主未实现 |
-| C2 | `index.ts:399` | `/memory-insights` | 无 | **不做**（TASKS #10） | 同上 |
-| C3 | `index.ts:400` | `/memory-skills` | 无（能力经 B3 工具暴露） | 不接命令（TASKS #11 已发布，能力由 B3 覆盖） | 同上 |
-| C4 | `index.ts:401` | `/memory-interview` | 无 | **不做**（TASKS #13） | 同上 |
-| C5 | `index.ts:402` | `/memory-switch-project` | 无 | **不做**（TASKS #14；另叠 project 轴 forced） | 同上 + #7 |
-| C6 | `index.ts:403` | `/learn-memory-tool` | 无 | **不做**（TASKS #15） | 同上 |
-| C7 | `index.ts:404` | `/memory-sync-markdown` | 无 | **不做**（TASKS #16） | 同上 |
-| C8 | `index.ts:405` | `/memory-preview-context` | 无 | **不做**（TASKS #17） | 同上 |
-| C9 | `index.ts:406` | `/memory-pin`（`standingStore` 门控） | 无 | **不做**（TASKS #9；写入面刻意不挂） | 同上 |
+| C1 | `index.ts:393` | `/memory-consolidate` | 无 | 不接命令（TASKS #6 已实现；能力走 `handle.compact()`） | 命令形式无消费者；能力另有出口 |
+| C2 | `index.ts:399` | `/memory-insights` | 无 | **可接**（TASKS #10；能力尚无出口） | 命令形式无消费者，但库存+usage 统计无等价物 |
+| C3 | `index.ts:400` | `/memory-skills` | 无（能力经 B3 工具暴露） | 不接命令（TASKS #11 已发布；能力由 B3 覆盖） | 命令形式无消费者 |
+| C4 | `index.ts:401` | `/memory-interview` | 无 | **不做**（TASKS #13；no-consumer） | 触发入口属宿主 onboarding |
+| C5 | `index.ts:402` | `/memory-switch-project` | 无 | **不做**（TASKS #14；forced） | project 轴在租户模型里不存在 |
+| C6 | `index.ts:403` | `/learn-memory-tool` | 无 | **不做**（TASKS #15；no-consumer） | 内容属宿主文档域 |
+| C7 | `index.ts:404` | `/memory-sync-markdown` | 无 | **不做**（TASKS #16；forced） | 扫 `AGENT_ROOT` 遗留布局 |
+| C8 | `index.ts:405` | `/memory-preview-context` | 无 | **不做**（TASKS #17；covered） | `promptSection()` 即注入文本本身 |
+| C9 | `index.ts:406` | `/memory-pin`（`standingStore` 门控） | 无 | **不做**（TASKS #9；policy-shaped） | P5 分工：写面归 host |
 
-> **C 组的共性断点**：命令 handler **会执行**（`agent-session.js:719` 对 `/` 前缀
-> 调用 `_tryExecuteExtensionCommand`），但它用 `pi.sendMessage()` 把结果送回界面，
-> **rpc 宿主没有实现这个通道**。所以不是"注册无效"，是"执行了但看不见"。
-> 底层能力若可观察，应作为 **tool / handle method** 暴露（B 组正是这么做的）。
+> **C 组的真实断点不是传输层**（2026-12-14 更正；此前写的 `pi.sendMessage()`
+> 宿主未实现是错的）。命令 handler **会执行**——`prompt()` 对 `/` 前缀派发
+> （`agent-session.js:715`），输出走 `ctx.ui.*`（`notify` / `select` / `confirm` /
+> `input`）。这层是 **Pi 的抽象**，由部署的宿主实现：agent-chat 完整桥接了它
+> （`session.ts:1120` 绑 `createExtensionUIContext`；dialog → AG-UI
+> interrupt+resume，notify → SSE `ui_notify` → CUSTOM `notify` 帧）。**fork 仓
+> 自身没有也不该有 AG-UI**——命令只对 Pi API 编程，"帧有没有渲染端"是宿主的事。
+> 所以每一行"不接"的理由都是**逐行的**（`no-consumer` / `covered` / `forced` /
+> `policy-shaped`，见 `wiring-verdict.md` §A），不存在一个共同的传输断点。
+> 能力若可观察且无等价物，应作为 **tool / handle method** 暴露（B 组、C2 即如此）。
 
 ### D. 非注册的副作用调用（同样会改变运行时行为）
 

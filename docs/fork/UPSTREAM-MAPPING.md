@@ -74,7 +74,7 @@ difference must fall into one of three classes; anything else is a fork defect:
 
 | Class | Test | Treatment |
 | --- | --- | --- |
-| **Forced** | upstream spawns a process, reads `process.env`/`os.homedir()`, needs `model`/`modelRegistry`, registers an inert rpc command, or assumes a project axis | rewrite + name the constraint in the file header |
+| **Forced** | upstream spawns a process, reads `process.env`/`os.homedir()`, needs `model`/`modelRegistry`, or assumes a project axis | rewrite + name the constraint in the file header |
 | **Unforced drift** | a default or behavior differs with no such constraint (a hand-copied literal, an unread config field, a hardcoded threshold) | **defect** — delete it and read upstream's source of truth |
 | **Additive** | a new option in a fork-owned type, touching no upstream file | allowed; document why |
 

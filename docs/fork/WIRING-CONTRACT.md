@@ -77,12 +77,22 @@ host 侧的契约形态与调用点由 host 仓库自己的接线文档负责；
 
 沿用 `UPSTREAM-MAPPING.md` §3.1，但在接线判定里强调：
 
-- **Forced**（upstream 读 env/home、spawn、要 host 不传的 model、inert rpc
-  command、project 轴）：**重写 + 在文件头写清约束**。合法。
+- **Forced**（upstream 读 env/home、spawn、要 host 不传的 model、project 轴）：
+  **重写 + 在文件头写清约束**。合法。
 - **Additive**（fork-owned type 里的新选项，不碰上游文件）：**允许 + 写为什么**。
   例：`ScopedMemoryTuning.sessionSearch`、`tuning.retentionDays`。
 - **Unforced drift**（照抄字面量、漏读 config）：**缺陷，必须修**。例：scoped
   曾写死 `?? 6` 而不读 `config.nudgeInterval`（#21/#22 已修）。
+
+**`registerCommand` 不是 forced 理由**（2026-12-14 查证）：注册在任何 mode 都
+被接受（`loader.js:191`）、`getCommand` 不按 mode 过滤（`runner.js:361-398`）、
+`prompt()` 对 `/` 前缀直接派发（`agent-session.js:715`）。命令"该不该接"是
+**no-consumer** 判定（见 `wiring-verdict.md` §A），不是重写上游代码的通行证。
+
+**两者的分工**：本节三类回答"改写 scoped 代码时这行差异算什么"；
+"某行到底接不接、不接是什么性质的拒绝"由 `wiring-verdict.md` §A 的五分类
+（forced / policy-shaped / no-consumer / covered / additive）回答。**只有 forced
+表示"概念上无法对接"**，其余三类是"能，但现在不该"，各有不同重开条件。
 
 **缺注入字段不是上面任何一类——它是接线的一部分，不是 blocker。** fork 声明
 需要的注入后，由 host 侧在它自己的仓库补齐；fork 侧不因此判定功能"做不了"。
@@ -122,22 +132,24 @@ host 侧的契约形态与调用点由 host 仓库自己的接线文档负责；
    - **改变已有正确行为**：接上会删数据、改语义、绕过既有保护 →
      **不接**，并写出实测证据（如 #4 `pruneEphemeralReviewSessions`，
      `session-maintenance.test.ts` case 10 钉住它会删合法会话）。
-   - **空转**：接上后用户观察不到任何差别 → **不接**，但理由必须写清
-     "哪一环断了"，不能只写"没用"。例：`register*Command` 依赖
-     `pi.sendMessage()` 把输出送回界面；rpc 宿主没有这个通道，命令能触发
-     但结果显示不出来 —— 断的是**输出通路**，不是命令本身。
-   - **无等价注入**（forced）→ 不接，写出具体约束。
-5. 仅当命中 forced 约束且**无等价注入** → 才可标"不做"或"延后"，并在
-   `TASKS.md` 写出具体约束，而不是只写"host 不支持"。
+   - **无可观察差异**：接上后用户/模型都拿不到新东西 → **不接**，理由必须
+     落到下面的五分类之一并指名"覆盖它的那个出口或缺失的消费者"。
+5. 不接的行，理由必须写成 `wiring-verdict.md` §A 五分类中的**一种**，并带
+   重开条件：`forced`（前提不存在：project 轴 / `AGENT_ROOT` 布局）/
+   `policy-shaped`（能表达但分工不归 provider）/ `no-consumer`（能表达但无
+   真实消费者）/ `covered`（已有出口可达，指名是哪个）/ `additive`（要接）。
+   **只有 `forced` 表示"概念上无法对接"**，其余是"能，但现在不该"，各有不同
+   重开条件。分类定义与例子只写在 `wiring-verdict.md` §A，本文件不复制。
+   > `registerCommand` **不在** forced 清单里：注册与派发都与 mode 无关
+   > （`loader.js:191` / `runner.js:361-398` / `agent-session.js:715`）。
+   > 命令无非是给哪条调用点判 `no-consumer`，而不是"传输层死了"。
 6. **一个上游能力有多个子面时，必须逐子面判定——不得整体打包**
    （2026-12-10 用户明确，起因 #2）。一个 upstream 文件/hook 常同时承载
    可以表达的部分和被 forced 约束封死的部分。把两者合并成一个"不做"，
    会静默丢弃可接的那一半，而且理由会写成"属于 host 的职责"这类**未经
    证实的断言**。做法：
    - 先枚举子面（每个 hook / 每个函数 / 每条启动路径各算一个）。
-   - 每个子面独立给出 verdict + 理由类型：`forced`（无等价注入）/
-     `additive`（可表达，无需 host 字段）/ `policy-shaped`（需 host 契约，
-     走第 7 条通用性闸）/ `no-consumer`（可表达但无真实消费者）。
+   - 每个子面独立给出 verdict + 上条五分类中的一种理由类型。
    - `TASKS.md` 那一行可以只占一个编号，但 Status 必须写 `可接`/`split`
      并在描述列逐子面列出结论；全子面都 forced 才可整体标"不做"。
    - **判定依据必须是"运行时是否真的触发该路径"，不是"host 源码里能否
