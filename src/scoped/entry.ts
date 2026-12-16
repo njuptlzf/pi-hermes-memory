@@ -61,7 +61,7 @@ import type { MemoryCompletion } from "./completion-types.js";
 import type { MemoryHistoryPort } from "./history-types.js";
 import { guardCompletion, type CompletionLimits } from "./completion-guard.js";
 import { registerMemorySearchTool } from "../tools/memory-search-tool.js";
-import { registerMemoryTool } from "../tools/memory-tool.js";
+import { registerMemoryTool, type MemoryToolSyncHints } from "../tools/memory-tool.js";
 import { registerSkillTool } from "../tools/skill-tool.js";
 // Upstream's user-facing commands (src/index.ts §"9. Register commands").
 // Ported here because every one of them runs inside a tenant: each needs only a
@@ -92,6 +92,28 @@ import {
   type ScopedMetricsSnapshot,
   type ScopedTelemetry,
 } from "./observability.js";
+
+/**
+ * Mirror-drift wording for this entry (backlog #16).
+ *
+ * Upstream's three drift warnings end with "Run /memory-sync-markdown", which
+ * upstream always registers. This entry does not register it — the handler
+ * scans an `AGENT_ROOT` legacy layout (`sync-markdown-memories.ts:52-72`) that
+ * has no tenant equivalent — so the instruction is a phantom: following it
+ * yields "unknown command". The replacement states only what is true here:
+ * the Markdown write landed, the mirror may lag, and this surface has no
+ * repair command. It deliberately does NOT say "reopen to repair": open-time
+ * reconciliation skips when hash and row count both match
+ * (`sqlite-memory-store.ts:528-544`), so that promise would be false.
+ */
+const SCOPED_SYNC_HINTS: MemoryToolSyncHints = {
+  noMatchingRowOnReplace:
+    "Saved to Markdown, but no matching SQLite memory row was updated, so search may not reflect the new text. The Markdown file is the source of truth; this deployment exposes no mirror-repair command.",
+  noMatchingRowOnRemove:
+    "Saved to Markdown, but no matching SQLite memory row was removed, so search may still return the old entry. The Markdown file is the source of truth; this deployment exposes no mirror-repair command.",
+  degradedRepair: (detail) =>
+    `Saved to Markdown. Search may be temporarily unavailable (FTS5 index error: ${detail}). The Markdown file is the source of truth; this deployment exposes no mirror-repair command.`,
+};
 
 /**
  * Host-supplied policy knobs.
@@ -449,8 +471,19 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       // it the search tool is mounted but would never see new memories.
       // The tool proxy observes execute() outcomes at the provider boundary —
       // upstream tool files stay untouched, so an upstream merge costs nothing.
+      //
+      // `syncHints` (backlog #16): upstream's three mirror-drift warnings end
+      // with "Run /memory-sync-markdown", a command this entry deliberately does
+      // not register (its handler scans an `AGENT_ROOT` layout that has no
+      // tenant equivalent). Telling a tenant's user to run it is a phantom
+      // instruction, so the wording is replaced with what is actually true here:
+      // the Markdown write landed, the mirror may lag, and no repair command
+      // exists on this surface. Open-time reconciliation does NOT repair drift
+      // that leaves the row count unchanged (`sqlite-memory-store.ts:528-544`
+      // skips on hash + count), so the text must not promise that reopening
+      // fixes it either.
       const observedPi = instrumentToolRegistration(pi, telemetry);
-      registerMemoryTool(observedPi, store, () => null, dbManager);
+      registerMemoryTool(observedPi, store, () => null, dbManager, null, undefined, SCOPED_SYNC_HINTS);
       registerMemorySearchTool(observedPi, dbManager, { usageTrackingEnabled: config.usageHitTrackingEnabled });
       // Procedural skills (backlog #1/#2): upstream's registerSkillTool is
       // import-safe since the store's AGENT_ROOT became lazy; all dirs are

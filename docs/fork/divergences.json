@@ -115,6 +115,22 @@
       "baseBlob": "f3b75078348d8aec1d25661eadf01d1c030272a2"
     },
     {
+      "path": "src/tools/memory-tool.ts",
+      "status": "applied",
+      "surface": "memory tool sync-repair hints",
+      "change": "registerMemoryTool() gains an optional trailing syncHints parameter carrying the three user-facing strings that name /memory-sync-markdown (replace/remove matched=0, degraded FTS5 repair); DEFAULT_SYNC_HINTS reproduces the upstream text verbatim, so the upstream entry in src/index.ts is byte-for-byte unchanged in behavior",
+      "reason": "A tenant exposes no /memory-sync-markdown command (tests/scoped/commands.test.ts:56 keeps it unregistered for the AGENT_ROOT legacy-layout constraint), so the tool was telling users to run a command that does not exist. Injecting the text keeps the engine's logic and the upstream defaults intact instead of forking the handler or hardcoding scoped wording into an upstream file.",
+      "risk": "edit",
+      "anchors": [
+        "registerMemoryTool",
+        "syncReplaceToSqlite",
+        "syncRemoveFromSqlite",
+        "degradedRepairMessage",
+        "DEFAULT_SYNC_HINTS"
+      ],
+      "baseBlob": "605777accf440361078306a07f35818e444c7025"
+    },
+    {
       "path": "src/store/skill-store.ts",
       "status": "applied",
       "surface": "skill store",
@@ -1600,11 +1616,21 @@
       "path": ".gitignore",
       "status": "applied",
       "surface": "repo config",
-      "change": "ignore .serena and .trae/ (local IDE tool spill) so they never enter the fork-delta gate",
+      "change": "ignore .serena, .trae/ and .tmp-hub-diff/ (local IDE / skill-hub tool spill) so they never enter the fork-delta gate",
       "reason": "Fork-local tooling ignores; upstream has no equivalent. Keeps the gate focused on real deltas.",
       "risk": "low",
       "anchors": [],
       "baseBlob": "854903164902f754fc29a1560e0a0973bf0c76bf"
+    },
+    {
+      "path": "tests/tools/memory-tool.test.ts",
+      "status": "applied",
+      "surface": "memory tool tests",
+      "change": "4 cases pinning the sync-hint contract: no hints keeps the upstream /memory-sync-markdown wording byte for byte; replace/remove matched=0 and a degraded FTS5 mirror each use the injected tenant wording and mention no command the tenant does not register",
+      "reason": "Fork-owned file. The injection point lives in an upstream file (src/tools/memory-tool.ts); these tests are what stop the scoped hints from silently reverting to a command the tenant cannot run.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
     },
     {
       "path": "tests/scoped/commands.test.ts",

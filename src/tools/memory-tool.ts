@@ -68,6 +68,40 @@ function sqliteProjectFor(rawTarget: "memory" | "user" | "project" | "failure", 
   return undefined;
 }
 
+/**
+ * Repair hints shown when the Markdown write succeeded but the SQLite mirror
+ * could not follow. Upstream always names `/memory-sync-markdown` because
+ * upstream always registers it; a host that does not expose that command must
+ * be able to say something true instead. Every field defaults to the upstream
+ * wording verbatim, so an omitted `hints` argument changes nothing.
+ */
+export interface MemoryToolSyncHints {
+  /** Replace matched no mirror row. */
+  noMatchingRowOnReplace?: string;
+  /** Remove matched no mirror row. */
+  noMatchingRowOnRemove?: string;
+  /** Degraded reconcile (genuine FTS5 index error); receives the driver detail. */
+  degradedRepair?: (detail: string) => string;
+}
+
+const DEFAULT_SYNC_HINTS: Required<MemoryToolSyncHints> = {
+  noMatchingRowOnReplace:
+    "Saved to Markdown, but no matching SQLite memory row was updated. Run /memory-sync-markdown if search results look stale.",
+  noMatchingRowOnRemove:
+    "Saved to Markdown, but no matching SQLite memory row was removed. Run /memory-sync-markdown if search results look stale.",
+  degradedRepair: (detail) =>
+    `Saved to Markdown. Search may be temporarily unavailable (FTS5 index error: ${detail}). Run /memory-sync-markdown to rebuild the search index.`,
+};
+
+function resolveSyncHints(hints?: MemoryToolSyncHints): Required<MemoryToolSyncHints> {
+  if (!hints) return DEFAULT_SYNC_HINTS;
+  return {
+    noMatchingRowOnReplace: hints.noMatchingRowOnReplace ?? DEFAULT_SYNC_HINTS.noMatchingRowOnReplace,
+    noMatchingRowOnRemove: hints.noMatchingRowOnRemove ?? DEFAULT_SYNC_HINTS.noMatchingRowOnRemove,
+    degradedRepair: hints.degradedRepair ?? DEFAULT_SYNC_HINTS.degradedRepair,
+  };
+}
+
 function sqliteTargetFor(rawTarget: "memory" | "user" | "project" | "failure"): "memory" | "user" | "failure" {
   if (rawTarget === "project") return "memory";
   return rawTarget;
@@ -157,6 +191,7 @@ async function syncReplaceToSqlite(
   newContent: string,
   dbManager: DatabaseManager | null,
   projectName?: string | null,
+  hints: Required<MemoryToolSyncHints> = DEFAULT_SYNC_HINTS,
 ): Promise<string | null> {
   if (!dbManager) return null;
 
@@ -170,7 +205,7 @@ async function syncReplaceToSqlite(
     });
 
     if (syncResult.matched === 0) {
-      return "Saved to Markdown, but no matching SQLite memory row was updated. Run /memory-sync-markdown if search results look stale.";
+      return hints.noMatchingRowOnReplace;
     }
 
     return null;
@@ -184,6 +219,7 @@ async function syncRemoveFromSqlite(
   oldText: string,
   dbManager: DatabaseManager | null,
   projectName?: string | null,
+  hints: Required<MemoryToolSyncHints> = DEFAULT_SYNC_HINTS,
 ): Promise<string | null> {
   if (!dbManager) return null;
 
@@ -196,7 +232,7 @@ async function syncRemoveFromSqlite(
     });
 
     if (syncResult.matched === 0) {
-      return "Saved to Markdown, but no matching SQLite memory row was removed. Run /memory-sync-markdown if search results look stale.";
+      return hints.noMatchingRowOnRemove;
     }
 
     return null;
@@ -235,11 +271,12 @@ async function reconcileStoreScope(
   rawTarget: "memory" | "user" | "project" | "failure",
   dbManager: DatabaseManager | null,
   projectName?: string | null,
+  hints: Required<MemoryToolSyncHints> = DEFAULT_SYNC_HINTS,
 ): Promise<string | null | undefined> {
   if (!dbManager) return undefined;
   try {
     if (rawTarget === "failure") {
-      return degradedRepairMessage(reconcileMarkdownFailureScopes(dbManager, entries));
+      return degradedRepairMessage(reconcileMarkdownFailureScopes(dbManager, entries), hints);
     }
     const target = sqliteTargetFor(rawTarget);
     return degradedRepairMessage(
@@ -249,11 +286,12 @@ async function reconcileStoreScope(
         target,
         sqliteProjectFor(rawTarget, projectName) ?? null,
       ),
+      hints,
     );
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     if (isFts5QueryError(err)) {
-      return degradedRepairMessage({ degraded: true, degradedReason: detail });
+      return degradedRepairMessage({ degraded: true, degradedReason: detail }, hints);
     }
     return `Saved to Markdown, but SQLite search reconciliation failed: ${detail}`;
   }
@@ -263,9 +301,12 @@ async function reconcileStoreScope(
 // SQLite search mirror could not be updated (genuine FTS5 index error). The
 // caller must tell the user how to repair the index instead of looking like a
 // plain success.
-function degradedRepairMessage(result: { degraded?: boolean; degradedReason?: string }): string | null {
+function degradedRepairMessage(
+  result: { degraded?: boolean; degradedReason?: string },
+  hints: Required<MemoryToolSyncHints> = DEFAULT_SYNC_HINTS,
+): string | null {
   return result.degraded
-    ? `Saved to Markdown. Search may be temporarily unavailable (FTS5 index error: ${result.degradedReason}). Run /memory-sync-markdown to rebuild the search index.`
+    ? hints.degradedRepair(result.degradedReason ?? "")
     : null;
 }
 
@@ -285,8 +326,10 @@ export function registerMemoryTool(
   dbManager: DatabaseManager | null = null,
   projectName: ProjectNameRef = null,
   bindProjectFromCwd?: (cwd?: string) => void | Promise<void>,
+  syncHints?: MemoryToolSyncHints,
 ): (candidate: MemoryStore | null) => void {
   const reconciledStores = new WeakSet<MemoryStore>();
+  const hints = resolveSyncHints(syncHints);
   const attachMutationObserver = (candidate: MemoryStore | null, isProjectStore = false): void => {
     if (!candidate || reconciledStores.has(candidate) || typeof candidate.setMutationObserver !== "function") return;
     candidate.setMutationObserver((target, entries) =>
@@ -295,6 +338,7 @@ export function registerMemoryTool(
         isProjectStore && target === "memory" ? "project" : target,
         dbManager,
         resolveProjectName(projectName),
+        hints,
       ),
     );
     reconciledStores.add(candidate);
@@ -373,14 +417,14 @@ export function registerMemoryTool(
         if (!content) throw new Error("content is required for 'replace' action.");
         result = await store_.replace(target, old_text, content);
         if (result.success && !syncHandled) {
-          syncWarning = await syncReplaceToSqlite(rawTarget, old_text, content, dbManager, activeProjectName);
+          syncWarning = await syncReplaceToSqlite(rawTarget, old_text, content, dbManager, activeProjectName, hints);
         }
         break;
       case "remove":
         if (!old_text) throw new Error("old_text is required for 'remove' action.");
         result = await store_.remove(target, old_text);
         if (result.success && !syncHandled) {
-          syncWarning = await syncRemoveFromSqlite(rawTarget, old_text, dbManager, activeProjectName);
+          syncWarning = await syncRemoveFromSqlite(rawTarget, old_text, dbManager, activeProjectName, hints);
         }
         break;
     }
@@ -390,7 +434,7 @@ export function registerMemoryTool(
     }
 
     if (result.success && !syncHandled && typeof store_.getRawEntriesForSync === "function") {
-      const reconciliationWarning = await reconcileStoreScope(store_.getRawEntriesForSync(target), rawTarget, dbManager, activeProjectName);
+      const reconciliationWarning = await reconcileStoreScope(store_.getRawEntriesForSync(target), rawTarget, dbManager, activeProjectName, hints);
       if (reconciliationWarning !== undefined) syncWarning = reconciliationWarning;
     }
 

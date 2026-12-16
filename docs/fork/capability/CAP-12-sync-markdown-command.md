@@ -35,6 +35,23 @@ no real consumer asking for it.
 - Per-open reconciliation: `reconcileMarkdownMemoryScope` runs during `ready`.
 - `handle.reindexSessions()` exists for the *session* mirror, which is a
   different store; it does not repair memory Markdown.
+- **The tool no longer points at this command (fixed 2026-12-16).**
+  `src/tools/memory-tool.ts` used to name `/memory-sync-markdown` in three
+  user-facing strings — replace `matched === 0`, remove `matched === 0`, and the
+  degraded-FTS5 repair message (`syncReplaceToSqlite`, `syncRemoveFromSqlite`,
+  `degradedRepairMessage`). A tenant registers no such command
+  (`tests/scoped/commands.test.ts:56`), so the advice was unreachable.
+  `registerMemoryTool()` now accepts an optional trailing
+  `MemoryToolSyncHints`; `DEFAULT_SYNC_HINTS` keeps the upstream text verbatim
+  for the Pi entry (`src/index.ts` unchanged in behavior), and
+  `src/scoped/entry.ts` injects wording that says the Markdown file is the
+  source of truth instead of naming a command. Pinned by 4 cases in
+  `tests/tools/memory-tool.test.ts`; the upstream-file delta is registered in
+  `docs/fork/divergences.json` (`src/tools/memory-tool.ts`, `risk: "edit"`).
+- **One occurrence remains:** `src/store/memory-store.ts:954` (lock-retry error
+  text), pinned by `tests/store/memory-store.test.ts:2435`. It is a store-level
+  string with no injection point, so it needs its own decision rather than the
+  same edit — tracked on the TASKS #16 row.
 
 ## 4. What is missing
 

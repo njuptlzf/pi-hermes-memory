@@ -6,7 +6,7 @@ import * as assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { registerMemoryTool } from "../../src/tools/memory-tool.js";
+import { registerMemoryTool, type MemoryToolSyncHints } from "../../src/tools/memory-tool.js";
 import { buildChildPiPromptArgs } from "../../src/handlers/pi-child-process.js";
 import { MemoryStore } from "../../src/store/memory-store.js";
 import { DatabaseManager } from "../../src/store/db.js";
@@ -769,6 +769,115 @@ describe("registerMemoryTool", () => {
     );
 
     assert.deepStrictEqual(boundCwds, ["/tmp/opened-session-project"]);
+  });
+
+  /**
+   * The three user-facing strings below name `/memory-sync-markdown`. A tenant
+   * never registers that command (tests/scoped/commands.test.ts:56 keeps it out
+   * for the AGENT_ROOT legacy-layout constraint), so the scoped entry injects
+   * replacement text through the optional trailing `syncHints` parameter.
+   *
+   * These tests pin both halves of the contract:
+   *   - no hints  → upstream wording, byte for byte (the Pi entry is unchanged)
+   *   - hints     → injected wording, and no command the host does not expose
+   */
+  const SCOPED_HINTS: MemoryToolSyncHints = {
+    noMatchingRowOnReplace: "Saved to Markdown, but no matching SQLite memory row was updated, so search may not reflect the new text. The Markdown file is the source of truth; this deployment exposes no mirror-repair command.",
+    noMatchingRowOnRemove: "Saved to Markdown, but no matching SQLite memory row was removed, so search may still return the old entry. The Markdown file is the source of truth; this deployment exposes no mirror-repair command.",
+    degradedRepair: (detail) => `Saved to Markdown. Search may be temporarily unavailable (FTS5 index error: ${detail}). The Markdown file is the source of truth; this deployment exposes no mirror-repair command.`,
+  };
+
+  it("keeps the upstream /memory-sync-markdown wording when no sync hints are injected", async () => {
+    let capturedResult: any;
+    const mockPi = {
+      registerTool: (def: any) => {
+        if (def.name === "memory_replace") capturedResult = def;
+      },
+    } as unknown as ExtensionAPI;
+
+    const mockStore = {
+      replace: () => ({ success: true, target: "memory", entries: ["new"], usage: "5% — 110/5000 chars", entry_count: 1 }),
+    } as unknown as MemoryStore;
+
+    // dbManager holds no rows, so replaceSyncedMemories() matches nothing.
+    registerMemoryTool(mockPi, mockStore, null, dbManager);
+    const result = await capturedResult.execute("tc-1", { action: "replace", target: "memory", content: "new", old_text: "old" }, undefined as any, undefined as any, undefined as any);
+
+    const parsed = JSON.parse(result.content[0].text);
+    assert.match(parsed.message, /Run \/memory-sync-markdown if search results look stale\./);
+  });
+
+  it("uses injected hints instead of /memory-sync-markdown when a replace matches no SQLite row", async () => {
+    let capturedResult: any;
+    const mockPi = {
+      registerTool: (def: any) => {
+        if (def.name === "memory_replace") capturedResult = def;
+      },
+    } as unknown as ExtensionAPI;
+
+    const mockStore = {
+      replace: () => ({ success: true, target: "memory", entries: ["new"], usage: "5% — 110/5000 chars", entry_count: 1 }),
+    } as unknown as MemoryStore;
+
+    registerMemoryTool(mockPi, mockStore, null, dbManager, null, undefined, SCOPED_HINTS);
+    const result = await capturedResult.execute("tc-1", { action: "replace", target: "memory", content: "new", old_text: "old" }, undefined as any, undefined as any, undefined as any);
+
+    const parsed = JSON.parse(result.content[0].text);
+    assert.match(parsed.message, /no matching SQLite memory row was updated/);
+    assert.doesNotMatch(parsed.message, /memory-sync-markdown/);
+  });
+
+  it("uses injected hints instead of /memory-sync-markdown when a remove matches no SQLite row", async () => {
+    let capturedResult: any;
+    const mockPi = {
+      registerTool: (def: any) => {
+        if (def.name === "memory_remove") capturedResult = def;
+      },
+    } as unknown as ExtensionAPI;
+
+    const mockStore = {
+      remove: () => ({ success: true, target: "memory", entries: [], usage: "0% — 0/5000 chars", entry_count: 0 }),
+    } as unknown as MemoryStore;
+
+    registerMemoryTool(mockPi, mockStore, null, dbManager, null, undefined, SCOPED_HINTS);
+    const result = await capturedResult.execute("tc-1", { action: "remove", target: "memory", old_text: "old" }, undefined as any, undefined as any, undefined as any);
+
+    const parsed = JSON.parse(result.content[0].text);
+    assert.match(parsed.message, /no matching SQLite memory row was removed/);
+    assert.doesNotMatch(parsed.message, /memory-sync-markdown/);
+  });
+
+  it("uses injected hints instead of /memory-sync-markdown when the FTS5 mirror degrades", async () => {
+    let capturedResult: any;
+    const mockPi = {
+      registerTool: (def: any) => {
+        if (!capturedResult || def.name === "memory_add") capturedResult = def;
+      },
+    } as unknown as ExtensionAPI;
+
+    // getRawEntriesForSync is what makes the reconcile branch reachable.
+    const mockStore = {
+      add: () => ({ success: true, target: "memory", entries: ["Entry one"], usage: "5% — 110/5000 chars", entry_count: 1 }),
+      getRawEntriesForSync: () => ["Entry one"],
+    } as unknown as MemoryStore;
+
+    // reconcileMarkdownMemoryScope() fetches the handle through
+    // dbManager.withCorruptionRecovery(); an FTS5 message is not a corruption
+    // error, so it is rethrown and turned into a degraded result.
+    const failingDbManager = {
+      getDb: () => {
+        throw new Error("fts5: index unavailable");
+      },
+      withCorruptionRecovery: <T,>(operation: () => T): T => operation(),
+    } as unknown as DatabaseManager;
+
+    registerMemoryTool(mockPi, mockStore, null, failingDbManager, null, undefined, SCOPED_HINTS);
+    const result = await capturedResult.execute("tc-1", { action: "add", target: "memory", content: "Entry one" }, undefined as any, undefined as any, undefined as any);
+
+    const parsed = JSON.parse(result.content[0].text);
+    assert.strictEqual(parsed.success, true);
+    assert.match(parsed.message, /Search may be temporarily unavailable \(FTS5 index error: fts5: index unavailable\)/);
+    assert.doesNotMatch(parsed.message, /memory-sync-markdown/);
   });
 
 });

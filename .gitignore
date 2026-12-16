@@ -30,3 +30,4 @@ docs/0.4/linkedin_post.md
 .serena
 # IDE tool spill (trops/ledger) — never commit
 .trae/
+.tmp-hub-diff/
