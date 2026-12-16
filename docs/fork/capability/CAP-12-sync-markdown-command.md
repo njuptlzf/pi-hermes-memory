@@ -48,10 +48,17 @@ no real consumer asking for it.
   source of truth instead of naming a command. Pinned by 4 cases in
   `tests/tools/memory-tool.test.ts`; the upstream-file delta is registered in
   `docs/fork/divergences.json` (`src/tools/memory-tool.ts`, `risk: "edit"`).
-- **One occurrence remains:** `src/store/memory-store.ts:954` (lock-retry error
-  text), pinned by `tests/store/memory-store.test.ts:2435`. It is a store-level
-  string with no injection point, so it needs its own decision rather than the
-  same edit — tracked on the TASKS #16 row.
+- **The last occurrence is fixed too (2026-12-16):** the exhausted lock-retry
+  error used to name the command from inside `MemoryStore`, where there was no
+  injection point. Its actionable tail now lives in `DEFAULT_REPAIR_HINT`
+  (`src/store/memory-store.ts:48`) and is overridable through `setRepairHint()`
+  (`:104`); the error site is `:976` and `src/scoped/tenant-core.ts:127` injects
+  tenant wording. The two invariant sentences before the tail stay hardcoded, so
+  the default text is byte-identical to upstream and
+  `tests/store/memory-store.test.ts:2435` still asserts it. Cross-checked by a
+  second store case and by an end-to-end mounted-tenant case in
+  `tests/scoped/phantom-hints.test.ts`; registered in `divergences.json`
+  (`src/store/memory-store.ts`, `risk: "edit"`). TASKS #16 carries the status.
 
 ## 4. What is missing
 

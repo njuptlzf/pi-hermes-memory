@@ -71,7 +71,7 @@ import { registerSkillTool } from "../tools/skill-tool.js";
 import { registerInsightsCommand } from "../handlers/insights.js";
 import { registerSkillsCommand } from "../handlers/skills-command.js";
 import { registerInterviewCommand } from "../handlers/interview.js";
-import { registerLearnMemoryCommand } from "../handlers/learn-memory.js";
+import { registerLearnMemoryCommand, type LearnMemoryLineOverride } from "../handlers/learn-memory.js";
 import { registerPreviewContextCommand } from "../handlers/preview-context.js";
 import { registerStandingPinCommand } from "../handlers/standing-pin.js";
 import { attachRetrieval, type RetrievalBudget } from "./retrieval.js";
@@ -114,6 +114,56 @@ const SCOPED_SYNC_HINTS: MemoryToolSyncHints = {
   degradedRepair: (detail) =>
     `Saved to Markdown. Search may be temporarily unavailable (FTS5 index error: ${detail}). The Markdown file is the source of truth; this deployment exposes no mirror-repair command.`,
 };
+
+/**
+ * Tenant wording for `/learn-memory-tool` (`src/handlers/learn-memory.ts`).
+ *
+ * The guide is written for upstream's machine-wide install, so three kinds of
+ * line are false inside a tenant:
+ *
+ * - Commands this entry never registers — `/memory-consolidate`,
+ *   `/memory-switch-project`, `/memory-index-sessions`, `/memory-sync-markdown`
+ *   (the same four cited at the `canRegisterCommands` block below). A guide that
+ *   teaches them sends the user to "unknown command".
+ * - The `~/.pi/agent/memory/` location and the `projects-memory/<project>/`
+ *   axis: the host hands this entry a root, and a tenant has no project axis
+ *   (backlog #7). The real path is host-computed — the replacement says so
+ *   instead of printing a path that does not exist on this machine.
+ * - `memoryMode="legacy-inject"`: a second prompt-injection mode this entry does
+ *   not have (it always injects the compact policy block, `policy.ts`).
+ *
+ * Replacements deliberately name no unregistered command and no `legacy`
+ * concept, so `tests/scoped/commands.test.ts` can assert their absence outright
+ * rather than matching wording. Dropped lines are dropped whole (the ASCII boxes
+ * stay closed); every `match` is a substring of a real upstream line, which that
+ * test also guards — a dead override would silently re-expose the phantom.
+ */
+export const SCOPED_LEARN_OVERRIDES: readonly LearnMemoryLineOverride[] = [
+  // Tools Available: there is no project target to save to (backlog #7), and the
+  // mirror holds this tenant's sessions only, not every session on the machine.
+  { match: "    Targets: memory, user, failure, project", replacement: "    Targets: memory, user, failure" },
+  { match: "    Search past conversations across all sessions", replacement: "    Search past conversations in this tenant" },
+  // Commands: the four that are not registered here (see the block below).
+  { match: "/memory-consolidate   Manually trigger memory cleanup", replacement: null },
+  { match: "/memory-switch-project List all project memories", replacement: null },
+  { match: "/memory-index-sessions Import past sessions for search", replacement: null },
+  { match: "/memory-sync-markdown Backfill Markdown memories into SQLite", replacement: null },
+  // /memory-preview-context IS registered, but there are no legacy blocks here.
+  { match: "/memory-preview-context Show memory policy or legacy prompt blocks", replacement: "  /memory-preview-context Show the memory policy block" },
+  // How Memory Flows: steps 1-8 are true for a tenant; the legacy tail is not.
+  { match: "Legacy mode: set memoryMode", replacement: "  This tenant always injects the compact policy block." },
+  { match: "MEMORY.md, USER.md, project memory, and failure prompt blocks.", replacement: "  There is no second injection mode to switch to." },
+  // Architecture: drop the project-axis row and the phantom backfill row from
+  // the "Searchable on Demand" box, then replace its legacy tail.
+  { match: "projects-memory/<project>/MEMORY.md", replacement: null },
+  { match: "/memory-sync-markdown (backfill old md)", replacement: null },
+  { match: "Legacy mode can still inject full memory blocks for users", replacement: "  This tenant always injects the compact policy block." },
+  { match: "who explicitly opt into memoryMode", replacement: null },
+  // Troubleshooting: all three repair paths point at commands this entry lacks.
+  { match: "→ /memory-consolidate to merge entries", replacement: "    → Compaction runs automatically here; ask the host to compact now" },
+  { match: "→ /memory-sync-markdown to import older Markdown entries", replacement: "    → The mirror re-seeds every time this tenant opens" },
+  { match: "→ Files at ~/.pi/agent/memory/ (plain markdown)", replacement: "    → Markdown files live under this tenant's root (ask the host for the path)" },
+];
 
 /**
  * Host-supplied policy knobs.
@@ -529,7 +579,10 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
         registerInsightsCommand(observedPi, store, () => null, () => null, dbManager);
         registerSkillsCommand(pi, skillStore);
         registerInterviewCommand(observedPi, store);
-        registerLearnMemoryCommand(pi);
+        // The guide must not advertise the three commands this block does not
+        // register, nor the machine-wide paths/mode a tenant lacks — see
+        // SCOPED_LEARN_OVERRIDES above.
+        registerLearnMemoryCommand(pi, SCOPED_LEARN_OVERRIDES);
         registerPreviewContextCommand(observedPi, store, () => null, () => null, config, standingStore);
         if (standingStore) registerStandingPinCommand(pi, standingStore);
       }

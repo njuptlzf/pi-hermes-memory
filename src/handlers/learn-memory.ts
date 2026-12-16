@@ -4,7 +4,28 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 
-export function registerLearnMemoryCommand(pi: ExtensionAPI): void {
+/**
+ * One guide-line substitution, applied just before the section is shown.
+ *
+ * `match` is a substring of an upstream line. The first override whose `match`
+ * occurs in a line wins for that line: `replacement` replaces the whole line,
+ * and `null` drops it. An empty list (the default) leaves every upstream string
+ * byte-identical — that is what `src/index.ts` relies on.
+ *
+ * The knobs exist because the guide teaches a machine-wide layout: a caller that
+ * runs the same command inside a tenant must be able to stop it advertising
+ * commands, paths and modes that tenant does not have. Wording lives in the
+ * caller (`src/scoped/entry.ts`), not here, so the upstream text stays upstream.
+ */
+export interface LearnMemoryLineOverride {
+  match: string;
+  replacement: string | null;
+}
+
+export function registerLearnMemoryCommand(
+  pi: ExtensionAPI,
+  lineOverrides: readonly LearnMemoryLineOverride[] = [],
+): void {
   pi.registerCommand("learn-memory-tool", {
     description: "Learn how to use the pi-hermes-memory extension effectively",
     handler: async (_args, ctx: ExtensionCommandContext) => {
@@ -178,9 +199,32 @@ export function registerLearnMemoryCommand(pi: ExtensionAPI): void {
         lines.push("    → Files at ~/.pi/agent/memory/ (plain markdown)");
       }
 
-      if (lines.length > 0) {
-        ctx.ui.notify(lines.join("\n"), "info");
+      const rendered = applyLineOverrides(lines, lineOverrides);
+      if (rendered.length > 0) {
+        ctx.ui.notify(rendered.join("\n"), "info");
       }
     },
   });
+}
+
+/**
+ * Apply the first matching override to each line, dropping lines whose override
+ * says `null`. A line matches at most one override, so a replacement that
+ * happens to contain another override's `match` is not re-processed.
+ */
+export function applyLineOverrides(
+  lines: readonly string[],
+  overrides: readonly LearnMemoryLineOverride[],
+): string[] {
+  if (overrides.length === 0) return [...lines];
+  const out: string[] = [];
+  for (const line of lines) {
+    const hit = overrides.find((override) => line.includes(override.match));
+    if (!hit) {
+      out.push(line);
+      continue;
+    }
+    if (hit.replacement !== null) out.push(hit.replacement);
+  }
+  return out;
 }
