@@ -75,7 +75,6 @@ describe("tenant /learn-memory-tool guide", () => {
 
     for (const phantom of [
       "/memory-consolidate",
-      "/memory-switch-project",
       "/memory-index-sessions",
       "/memory-sync-markdown",
       "~/.pi/agent/memory",

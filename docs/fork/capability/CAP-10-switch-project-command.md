@@ -2,54 +2,67 @@
 
 | Field | Value |
 |---|---|
-| **Verdict** | TASKS #14 — pointer only; the fact lives in `TASKS.md`. |
-| **Multi-tenant** | not-applicable |
+| **Verdict** | → TASKS #14 — pointer only; status, constraint and re-open condition live in `TASKS.md` (split: list face / switch face). |
+| **Multi-tenant** | listing: **applicable-with-constraint** (two forced lines) · switching: **not-applicable** (no upstream surface exists to port) |
 | **Upstream surface** | `src/handlers/switch-project.ts:16` (`registerSwitchProjectCommand`) |
-| **Fork state today** | `none` |
-| **Enablement** | n/a |
-| **Design record** | this file; TASKS backlog #7 / #14 |
+| **Fork state today** | wired — `src/scoped/switch-project-command.ts:37`, mounted at `entry.ts:697` |
+| **Enablement** | `ScopedHermesOptions.project` (decides the "bound to" line); the command itself has no knob |
+| **Design record** | `docs/fork/PROJECT-MEMORY-DESIGN.md` §3, §7 |
 
 ## 1. What it does
 
-Switches the "active project" for project-scoped memory, so subsequent reads and
-writes target that project's memory bucket.
+Lists the project memory buckets that exist in **this tenant** and how many entries
+each one holds. It does **not** switch anything: upstream
+`registerSwitchProjectCommand(pi, config?)` is handed no store and no name ref
+(`switch-project.ts:16`), and its 75-line handler only reads directories
+(`switch-project.ts:22-37`), counts `§`-delimited entries (`switch-project.ts:56-65`)
+and prints a notice. Upstream's entry comment calls it "list project memories"
+(`src/index.ts:18`) and the README row reads "List all project memories and their
+entry counts" (`README.md:453`); the real project write path is
+`memory_add{target:"project"}` (`memory-tool.ts:366-372,481`), covered by CAP-36.
 
-## 2. Is it applicable to a multi-tenant fork?
+## 2. What was forced
 
-**No — not-applicable, by design.** This depends on the project memory axis
-(backlog #7), which the fork deliberately removed: in the tenant model the
-**scope root is the boundary**, and a project axis would reintroduce a shared
-dimension the host intentionally deleted. There is nothing to switch between:
-`projectStoreRef` is `() => null` at `entry.ts:429`, and `layout.projectsRoot`
-exists only for upstream-compatible layout, not for tenant-visible buckets.
+- `resolveProjectsRoot()` joins `AGENT_ROOT` (`paths.ts:59-62`) → replaced by the
+  injected `layout.projectsRoot` (`roots.ts:56-57,132`), which sits inside the
+  tenant root, so a listing can never cross a tenant boundary.
+- The notice's last line was `process.cwd()` (`switch-project.ts:70`) → replaced by
+  the view's binding (`project` or "(no project injected by the host)"). The process
+  cwd is meaningless in a multi-tenant host and would misreport the bucket.
 
-## 3. Fork state today
+Everything else is upstream verbatim: same box, same `MEMORY.md` filter, same
+`split("\n§\n")` count, same `ctx.ui.notify` channel. Only the empty-state text
+("No project memories found…") is upstream's and is true in a tenant that has no
+bucket yet.
 
-- The memory tool is mounted with `() => null` as the project resolver, so
-  `target:"project"` is inert rather than dangerous.
-- No switch command is registered.
+## 3. As built
 
-## 4. What is missing
+```ts
+// src/scoped/switch-project-command.ts:37
+registerSwitchProjectCommand(pi, { projectsRoot: layout.projectsRoot, project });
+```
 
-Nothing that should be added. Adding it would require reintroducing the project
-axis, which is a rejected capability (#7), not a missing prerequisite.
+- `projectsRoot` is the tenant's `<root>/projects`; the command lists its
+  directories that contain a `MEMORY.md`.
+- `project` names the bucket this view is bound to (CAP-36); when `null` the tail
+  says the host injected none.
+- Registered beside the other user commands (`entry.ts:697`), independent of any
+  storage toggle — visibility follows whatever the host does with `registerCommand`.
+- No data is written and no view state changes; rebinding is a host action (open a
+  view with a different `options.project`).
 
-## 5. How to turn it on
+## 4. Switch face — absent upstream, stays absent
 
-Not applicable without reversing #7.
+The handler mutates no ref and receives none, so a "switch" sub-surface has nothing
+to port; implementing one would add a capability upstream does not have
+(`AGENTS.md` rule 2). A host that wants switching opens a view with another
+`options.project` — that is the port's own contract, not this command.
 
-## 6. What capability it adds
+## 5. Tests
 
-If wired: the ability to split one tenant's memory by project — the exact shared
-dimension the host removed. Not desirable.
-
-## 7. How the code implements it
-
-Not implemented. Upstream handler mutates a project-name ref consulted by every
-store operation; the fork's ref is constant `null`.
-
-## 8. If not supported: why
-
-**Rejected because** the tenant root replaces the project axis. A project
-switch inside a tenant would either be a no-op or create cross-scope leakage —
-both worse than absence.
+`tests/scoped/project-memory.test.ts`:
+- lists the bucket created by CAP-36's writer and names the binding;
+- prints the empty-state notice on a tenant with no buckets;
+`tests/scoped/commands.test.ts` pins the registration surface (7 ported commands,
+`/memory-switch-project` among them) and `phantom-hints.test.ts` pins that the
+tenant guide no longer calls the command phantom or advertises a machine-wide path.

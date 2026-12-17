@@ -41,6 +41,18 @@ interface ProviderContext {
   readonly agentDir?: string;
   readonly scope?: { readonly userId: string; readonly productId: string; readonly qual: string };
   /**
+   * The project this session belongs to, named by the host (backlog #7).
+   *
+   * The tenant never discovers it: upstream's `detectProject` reads
+   * `os.homedir()` / `process.cwd()` (`src/project.ts:100-101`) and
+   * `AGENT_ROOT` (`src/paths.ts:59-62`), none of which exist under a
+   * host-computed tenant root. One path segment → the bucket
+   * `<tenant root>/projects/<project>`; omitted → the project target stays
+   * inert. A host derives the value from whatever it already knows (session
+   * metadata, a repo slug, product config) — the provider does not guess.
+   */
+  readonly project?: string;
+  /**
    * Host-injected background LLM completion. Optional: when absent, the tenant
    * mounts read/write + search but no auto-consolidation, and the memory write
    * path is unaffected. Structurally matches the host's MemoryCompletion.
@@ -114,6 +126,14 @@ interface ProviderSession {
 export interface ScopedHermesProviderCapabilities {
   readonly sharedProfile?: boolean;
   /**
+   * true = honours `ctx.project` by binding a project store under the tenant
+   * root (TASKS #7; tests/scoped/project-memory.test.ts and the provider-port
+   * case in tests/scoped/provider.test.ts are the behaviour side). A host that
+   * owns a project concept but picks a provider without this flag gets the
+   * mismatch warning instead of a silently inert `target:"project"`.
+   */
+  readonly projectAxis?: boolean;
+  /**
    * true = honours `ctx.policy.dataRetentionDays` by pruning the per-scope
    * session mirror past the window (PR #36's `runScopedSessionRetention`;
    * tests/scoped/session-maintenance.test.ts + policy-retention cases).
@@ -150,7 +170,13 @@ export interface ScopedHermesProvider {
 const provider: ScopedHermesProvider = {
   id: PROVIDER_ID,
   version: PROVIDER_VERSION,
-  capabilities: { sharedProfile: true, dataRetention: true, memoryCompaction: true, historyReindex: true },
+  capabilities: {
+    sharedProfile: true,
+    dataRetention: true,
+    memoryCompaction: true,
+    historyReindex: true,
+    projectAxis: true,
+  },
   async open(ctx) {
     // Created before validation so a rejected open is still observable with
     // the host's trace id (or a generated one when the host did not supply it).
@@ -170,6 +196,8 @@ const provider: ScopedHermesProvider = {
         tuning: ctx.tuning,
         // Host governance requirement; structurally matched, no SDK import.
         policy: ctx.policy,
+        // Host-named project bucket (#7); absent → the project target is inert.
+        project: ctx.project,
       });
       return {
         providerId: PROVIDER_ID,

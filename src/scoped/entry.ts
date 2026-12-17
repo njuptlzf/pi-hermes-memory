@@ -6,7 +6,7 @@
  * FTS5 mirror per scope, the write tool, the `memory_search` read tool, a
  * policy prompt built from what is actually mounted, verbatim current-session
  * recall (`session_search` + live turn indexing, `src/scoped/session-search.ts`),
- * the six user-facing commands a tenant can serve (see the §9 block in `mount`),
+ * the seven user-facing commands a tenant can serve (see the §9 block in `mount`),
  * and — when the host injects `complete` — correction detection
  * (`src/scoped/correction.ts`) plus background review and session flush
  * (`src/scoped/review-flush.ts`), all three sharing one background gate so
@@ -22,14 +22,17 @@
  *
  * What this is NOT, and why (each verified, not assumed):
  *
- *   - `/memory-switch-project` and `/memory-sync-markdown` are absent because
- *     their handlers read a machine-level project axis / `AGENT_ROOT` layout
- *     (`switch-project.ts:22-31`, `sync-markdown-memories.ts:52-72`).
+ *   - `/memory-sync-markdown` is absent because its handler scans an
+ *     `AGENT_ROOT` legacy layout (`sync-markdown-memories.ts:52-72`).
+ *     `/memory-switch-project` was in the same list until backlog #14: its
+ *     handler is a read-only listing whose only two tenant-hostile facts are the
+ *     `AGENT_ROOT` root and `process.cwd()` (`switch-project.ts:22`, `:70`), so it
+ *     now ships as `src/scoped/switch-project-command.ts` with both injected.
  *   - `/memory-consolidate` is absent because its handler consolidates through
  *     `runDirectMemoryCompletion(ctx.model, ctx.modelRegistry)`, a second LLM
  *     path beside the host-injected `complete`; `handle.compact()` is the same
  *     action on the injected path.
- *   - The other six commands ARE registered (see the §9 block in `mount`).
+ *   - The other seven commands ARE registered (see the §9 block in `mount`).
  *     An earlier version of this header claimed commands were "a TUI-only
  *     surface" whose output went through `pi.sendMessage()`. Both halves were
  *     false: registration is mode-independent and handlers speak `ctx.ui`,
@@ -48,6 +51,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { mkdirSync } from "node:fs";
+import * as path from "node:path";
 import { consolidateViaCompletion } from "./consolidation.js";
 import { runScopedCompaction } from "./compaction.js";
 import { setupScopedReviewFlush, type NudgeMode } from "./review-flush.js";
@@ -75,8 +80,10 @@ import { registerLearnMemoryCommand, type LearnMemoryLineOverride } from "../han
 import { registerPreviewContextCommand } from "../handlers/preview-context.js";
 import { registerStandingPinCommand } from "../handlers/standing-pin.js";
 import { attachRetrieval, type RetrievalBudget } from "./retrieval.js";
-import type { MemoryStore } from "../store/memory-store.js";
+import { MemoryStore } from "../store/memory-store.js";
 import type { SkillStore } from "../store/skill-store.js";
+import { registerSwitchProjectCommand } from "./switch-project-command.js";
+import { AtomicLockCoordinator } from "../store/atomic-lock-coordinator.js";
 import type { MemoryConfig, SkillIndex } from "../types.js";
 import { replaceOwnedBlocks } from "./prompt-blocks.js";
 import { buildScopedMemoryPolicy } from "./policy.js";
@@ -116,19 +123,33 @@ const SCOPED_SYNC_HINTS: MemoryToolSyncHints = {
 };
 
 /**
+ * Repair hint for the project store (backlog #7).
+ *
+ * The project store is Markdown-only: detection is the host's job here, so there
+ * is no per-project SQLite mirror to reconcile, and this deployment exposes no
+ * repair command either way. The text must not promise a repair path that does
+ * not exist.
+ */
+const SCOPED_PROJECT_REPAIR_HINT =
+  "Saved to project Markdown. This tenant exposes no mirror-repair command; the project store has no search index.";
+
+/**
  * Tenant wording for `/learn-memory-tool` (`src/handlers/learn-memory.ts`).
  *
  * The guide is written for upstream's machine-wide install, so three kinds of
  * line are false inside a tenant:
  *
  * - Commands this entry never registers — `/memory-consolidate`,
- *   `/memory-switch-project`, `/memory-index-sessions`, `/memory-sync-markdown`
- *   (the same four cited at the `canRegisterCommands` block below). A guide that
- *   teaches them sends the user to "unknown command".
+ *   `/memory-index-sessions`, `/memory-sync-markdown` (the same three cited at
+ *   the `canRegisterCommands` block below). A guide that teaches them sends the
+ *   user to "unknown command". `/memory-switch-project` left this list with
+ *   backlog #14: it is registered, and its row — "List all project memories" —
+ *   is exactly what the scoped command does.
  * - The `~/.pi/agent/memory/` location and the `projects-memory/<project>/`
- *   axis: the host hands this entry a root, and a tenant has no project axis
- *   (backlog #7). The real path is host-computed — the replacement says so
- *   instead of printing a path that does not exist on this machine.
+ *   path: the host hands this entry a root, and the tenant's project layout is
+ *   `<root>/projects/<slug>` (backlog #7), never the machine-wide
+ *   `projects-memory/` directory. The real path is host-computed — the
+ *   replacement says so instead of printing a path that does not exist here.
  * - `memoryMode="legacy-inject"`: a second prompt-injection mode this entry does
  *   not have (it always injects the compact policy block, `policy.ts`).
  *
@@ -143,9 +164,8 @@ export const SCOPED_LEARN_OVERRIDES: readonly LearnMemoryLineOverride[] = [
   // mirror holds this tenant's sessions only, not every session on the machine.
   { match: "    Targets: memory, user, failure, project", replacement: "    Targets: memory, user, failure" },
   { match: "    Search past conversations across all sessions", replacement: "    Search past conversations in this tenant" },
-  // Commands: the four that are not registered here (see the block below).
+  // Commands: the three that are not registered here (see the block below).
   { match: "/memory-consolidate   Manually trigger memory cleanup", replacement: null },
-  { match: "/memory-switch-project List all project memories", replacement: null },
   { match: "/memory-index-sessions Import past sessions for search", replacement: null },
   { match: "/memory-sync-markdown Backfill Markdown memories into SQLite", replacement: null },
   // /memory-preview-context IS registered, but there are no legacy blocks here.
@@ -164,6 +184,23 @@ export const SCOPED_LEARN_OVERRIDES: readonly LearnMemoryLineOverride[] = [
   { match: "→ /memory-sync-markdown to import older Markdown entries", replacement: "    → The mirror re-seeds every time this tenant opens" },
   { match: "→ Files at ~/.pi/agent/memory/ (plain markdown)", replacement: "    → Markdown files live under this tenant's root (ask the host for the path)" },
 ];
+
+/** The one override whose truth depends on this view's project binding. */
+const TARGETS_OVERRIDE_MATCH = "    Targets: memory, user, failure, project";
+
+/**
+ * Overrides for one mount, resolved from the view's project binding.
+ *
+ * The "Targets" row stops being a phantom once the host injects a project slug
+ * (backlog #7): the memory tool really accepts `target: "project"` then, and
+ * `promptSection()` advertises it through `hasProjectStore`, so the guide must
+ * not keep deleting the row. Every other override is binding-independent.
+ */
+export function scopedLearnOverrides(hasProject: boolean): readonly LearnMemoryLineOverride[] {
+  return hasProject
+    ? SCOPED_LEARN_OVERRIDES.filter((override) => override.match !== TARGETS_OVERRIDE_MATCH)
+    : SCOPED_LEARN_OVERRIDES;
+}
 
 /**
  * Host-supplied policy knobs.
@@ -242,6 +279,15 @@ export interface ScopedHermesOptions extends ScopedRootInput {
    * behaviour is unchanged until a product opts in.
    */
   readonly policy?: { readonly dataRetentionDays?: number };
+  /**
+   * Project this view is bound to (backlog #7). One path segment inside the
+   * tenant's own `layout.projectsRoot` (`<root>/projects/<project>`), so the
+   * optional project axis can never become a cross-tenant dimension. Absent →
+   * the memory tool's `target: "project"` stays inert and the policy block omits
+   * the project target. An invalid slug throws at open time
+   * (`SCOPED_PROJECT_SLUG_INVALID`) instead of silently binding nothing.
+   */
+  readonly project?: string;
   /** Inject the memory policy prompt on `before_agent_start`. Default: true. */
   readonly injectPrompt?: boolean;
   /**
@@ -293,6 +339,10 @@ export interface ScopedHermesHandle {
    * everything else to the scope. Exposed for hosts that build their own reads.
    */
   readonly store: MemoryStore;
+  /** Project this view is bound to, or null when the host injected none. */
+  readonly project: string | null;
+  /** This view's project store (`<projectsRoot>/<project>`), or null. */
+  readonly projectStore: MemoryStore | null;
   /** The cross-scope profile store, or null in a scope-only tenant. */
   readonly profileStore: MemoryStore | null;
   /** Tenant-scoped procedural skill store (same root as `layout.skillsDir`). */
@@ -326,7 +376,7 @@ export interface ScopedHermesHandle {
    * List this tenant's procedural skills (backlog #11's rpc equivalent —
    * `/memory-skills` is a command with no consumer; the capability ships as this
    * handle method). Scope-filtered
-   * to this tenant root; no project axis (#7 stays 不做).
+   * to this tenant root; no project axis yet (backlog #7).
    */
   listSkills(): Promise<readonly SkillIndex[]>;
   /** Erase this scope; optionally the user's shared profile too. */
@@ -345,13 +395,64 @@ export interface ScopedHermesHandle {
  * still missing cross-process handles — the E3 lost-update repro shows the
  * shared core, not parallel handles, is what keeps cursor writes sane.
  */
+/**
+ * Validate the host-injected project slug (backlog #7).
+ *
+ * A slug is exactly one path segment — no separators, no `.`/`..`, no
+ * drive-qualified path — so `path.join(projectsRoot, slug)` can never leave the
+ * tenant's project root. Validation is purely syntactic and runs *before*
+ * anything is acquired: a rejected value must not leak a tenant core (that would
+ * keep the root claimed and its database open). Silently ignoring a bad slug is
+ * worse still — `target: "project"` would stay inert while `promptSection()`
+ * advertised it, the exact contradiction backlog #14 closed.
+ */
+function normalizeProjectSlug(project: string | undefined): string | null {
+  if (project === undefined) return null;
+  const slug = project.trim();
+  if (slug.length === 0) return null;
+  if (slug === "." || slug === ".." || /[\\/]/.test(slug) || /^[A-Za-z]:/.test(slug)) {
+    throw new Error(
+      `SCOPED_PROJECT_SLUG_INVALID: expected one path segment, got ${JSON.stringify(project)}`,
+    );
+  }
+  return slug;
+}
+
 export function openScopedHermesMemory(options: ScopedHermesOptions): ScopedHermesHandle {
   return openWithRoots(options, resolveScopedRoots(options));
 }
 
 function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): ScopedHermesHandle {
+  // Before `acquireTenantCore`: a throw past that point would leave the root
+  // claimed and its SQLite handle open (see normalizeProjectSlug).
+  const project = normalizeProjectSlug(options.project);
   const core = acquireTenantCore(options, roots);
   const { layout, config, store, profileStore, standingStore, skillStore, dbManager, ready, backgroundGate, backfillGate } = core;
+
+  // Project axis (backlog #7): a host-injected slug binds this view to its own
+  // directory under `layout.projectsRoot`, which sits *inside* the tenant root —
+  // the axis is optional, never cross-tenant. The project store gets no SQLite
+  // mirror of its own: project detection is the host's job here, and the
+  // tenant's single `dbManager` stays the only index (upstream's memory_add
+  // mirrors project writes through the same dbManager when one is passed).
+  const projectStore =
+    project === null
+      ? null
+      : new MemoryStore({ ...config, memoryDir: path.join(layout.projectsRoot, project) });
+  // `MemoryStore.saveToDisk` writes its temp file *inside* `memoryDir`
+  // (`memory-store.ts:997`), so the directory must exist before the first write.
+  // Upstream creates the project directory on first bind (`src/project.ts`
+  // `bindProjectFromCwd`); here the host names the project up front, so the
+  // tenant creates its folder at open instead of failing the first `add`.
+  if (project !== null) mkdirSync(path.join(layout.projectsRoot, project), { recursive: true });
+  projectStore?.setRepairHint(SCOPED_PROJECT_REPAIR_HINT);
+  // A Markdown mutation under `<projectsRoot>/<slug>/` opens its own lock DB one
+  // directory above the file (`markdown-mutation-lock.ts:14-15`) — i.e. at
+  // `<projectsRoot>/.pi-hermes-locks.sqlite`, which the tenant core does not own.
+  // The handle has to be dropped before the tenant root can be removed on
+  // Windows, so keep the path here and close it at the end of this view's life.
+  const projectLockPath =
+    project === null ? null : path.join(layout.projectsRoot, ".pi-hermes-locks.sqlite");
 
   // Per-view by contract, not by accident: the provider hands each open its
   // own trace-bearing telemetry, and the completion callback is a per-session
@@ -455,7 +556,9 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       hasSessionSearch: sessionSearchEnabled,
       // Only true when the tool is really mounted — same rule as the flags above.
       hasSkills: skillsEnabled,
-      hasProjectStore: false,
+      // Same rule as the flags above: true only when this view actually carries a
+      // project store, which is now the host's `project` option (backlog #7).
+      hasProjectStore: projectStore !== null,
       hasSharedProfile: profileStore !== null,
     });
     // Order matches upstream (prompt-context.ts:65-70): policy, profile, then
@@ -473,6 +576,8 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
     layout,
     config,
     store,
+    project,
+    projectStore,
     profileStore,
     skillStore,
     ready,
@@ -514,11 +619,15 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
         });
       }
 
-      // No project store in the scoped entry: the tenant root IS the scope, so
-      // the per-cwd project layer would re-introduce a shared dimension the host
-      // does not want. `()` keeps the tool's project argument inert. Passing the
-      // dbManager is what mirrors writes into this tenant's FTS5 index; without
-      // it the search tool is mounted but would never see new memories.
+      // Project axis (backlog #7): when the host injected a project slug, both
+      // refs resolve to this view's project store, which lives under
+      // `layout.projectsRoot` inside the tenant root — optional, never
+      // cross-tenant. Without a slug they stay null and the tool keeps answering
+      // "Project memory is not available (no project detected)"; `promptSection()`
+      // derives `hasProjectStore` from the same binding, so prompt and mount
+      // cannot disagree. Passing the dbManager is what mirrors writes into this
+      // tenant's FTS5 index; without it the search tool is mounted but would
+      // never see new memories.
       // The tool proxy observes execute() outcomes at the provider boundary —
       // upstream tool files stay untouched, so an upstream merge costs nothing.
       //
@@ -533,7 +642,15 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       // skips on hash + count), so the text must not promise that reopening
       // fixes it either.
       const observedPi = instrumentToolRegistration(pi, telemetry);
-      registerMemoryTool(observedPi, store, () => null, dbManager, null, undefined, SCOPED_SYNC_HINTS);
+      registerMemoryTool(
+        observedPi,
+        store,
+        () => projectStore,
+        dbManager,
+        () => project,
+        undefined,
+        SCOPED_SYNC_HINTS,
+      );
       registerMemorySearchTool(observedPi, dbManager, { usageTrackingEnabled: config.usageHitTrackingEnabled });
       // Procedural skills (backlog #1/#2): upstream's registerSkillTool is
       // import-safe since the store's AGENT_ROOT became lazy; all dirs are
@@ -551,11 +668,9 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
         typeof (pi as { registerCommand?: unknown }).registerCommand === "function";
 
       // ── Upstream §9: user-facing commands, ported ──────────────────────────
-      // Faithful to src/index.ts:399-407 — same six registrations, same pi
-      // handle (`memoryPi` upstream = our `observedPi`), same argument shape
-      // with the project refs pinned to null (a tenant has no project binding;
-      // `()` keeps the commands' project branches inert exactly as the memory
-      // tool's `() => null` does).
+      // Faithful to src/index.ts:399-407 — same registrations, same pi handle
+      // (`memoryPi` upstream = our `observedPi`), same argument shape, with the
+      // project refs bound to this view's binding (backlog #7) instead of null.
       //
       // The original scoped entry skipped these on the claim that commands are
       // a "TUI-only surface the host does not run". That was never true: the
@@ -564,9 +679,7 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       // reaches a web host (agent-chat: SSE `ui_notify` → CUSTOM `notify` →
       // toast). Omitting a path upstream runs is a divergence, not a saving.
       //
-      // Three are still NOT registered, each for its own constraint:
-      //   /memory-switch-project  resolveProjectsRoot() + readdir (switch-project.ts:22-31)
-      //                           — assumes a machine-level project axis
+      // Two are still NOT registered, each for its own constraint:
       //   /memory-sync-markdown   readdirSync(agentRoot) (sync-markdown-memories.ts:52-72)
       //                           — scans an AGENT_ROOT legacy layout
       //   /memory-consolidate     its handler consolidates through
@@ -576,14 +689,18 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       //                           `complete`. The same action ships as
       //                           `handle.compact()`, which uses that injection.
       if (canRegisterCommands) {
-        registerInsightsCommand(observedPi, store, () => null, () => null, dbManager);
+        registerInsightsCommand(observedPi, store, () => projectStore, () => project, dbManager);
         registerSkillsCommand(pi, skillStore);
         registerInterviewCommand(observedPi, store);
-        // The guide must not advertise the three commands this block does not
+        // `/memory-switch-project` (backlog #14): upstream's listing with the
+        // project root injected and `process.cwd()` replaced by the binding.
+        registerSwitchProjectCommand(pi, { projectsRoot: layout.projectsRoot, project });
+        // The guide must not advertise the two commands this block does not
         // register, nor the machine-wide paths/mode a tenant lacks — see
-        // SCOPED_LEARN_OVERRIDES above.
-        registerLearnMemoryCommand(pi, SCOPED_LEARN_OVERRIDES);
-        registerPreviewContextCommand(observedPi, store, () => null, () => null, config, standingStore);
+        // SCOPED_LEARN_OVERRIDES above. A bound project also un-drops the
+        // "Targets" row, because `target: "project"` really works then.
+        registerLearnMemoryCommand(pi, scopedLearnOverrides(projectStore !== null));
+        registerPreviewContextCommand(observedPi, store, () => projectStore, () => project, config, standingStore);
         if (standingStore) registerStandingPinCommand(pi, standingStore);
       }
       // session_search + live indexing of the current session
@@ -702,6 +819,7 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
         // from the pool — a later open builds a fresh tenant on the recreated
         // directory. Other views' dispose() sees a non-live core and no-ops.
         disposed = true;
+        if (projectLockPath !== null) AtomicLockCoordinator.shared(projectLockPath).closeHandle();
         await eraseTenantCore(core, eraseOptions?.includeShared === true);
       });
     },
@@ -711,7 +829,13 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       // Refcount release: resources close only when the LAST view lets go,
       // preserving the Windows rm-after-dispose contract at the true last
       // close (same release order as the pre-pool single-handle dispose).
-      await releaseTenantView(core);
+      const lastView = await releaseTenantView(core);
+      // The project store's lock DB belongs to no tenant core: it lives at
+      // `<projectsRoot>/.pi-hermes-locks.sqlite` and outlives a single view, so
+      // it is released only when the last view of this root goes away.
+      if (lastView && projectLockPath !== null) {
+        AtomicLockCoordinator.shared(projectLockPath).closeHandle();
+      }
     },
   };
 }

@@ -28,8 +28,8 @@ port instead, exposes it as `handle.reindexSessions()`, and maps it to the host'
   stable codes when history or session-search is absent.
 - `src/scoped/backfill-gate.ts` — per-tenant serial gate: an open-time pass drops
   when busy (lossless; the manual pass never drops).
-- `capabilities.historyReindex` declared (`provider.ts:148`), mapped to
-  `reindexHistory()`.
+- `capabilities.historyReindex` declared (`provider.ts:159`), mapped to
+  `reindexHistory()` (`provider.ts:232`).
 - Divergence fix (2026-11-28): the retention cutoff now applies to **both**
   incremental and full modes, matching upstream's `indexChangedSessions`.
 

@@ -92,6 +92,35 @@ describe("scoped hermes provider descriptor", () => {
     }
   });
 
+  it("forwards the host-named project through the provider port (TASKS #7)", async () => {
+    // Capability claim and behaviour must agree: a host that owns a project
+    // concept reads this flag before handing the provider its project slug.
+    assert.equal(
+      provider.capabilities?.projectAxis,
+      true,
+      "a provider that honours ctx.project must claim it",
+    );
+    const root = tempRoot("project-port");
+    const bare = await provider.open({ storageRoot: root });
+    const bound = await provider.open({ storageRoot: root, project: "release-notes" });
+
+    try {
+      const inert = await bare.promptSection();
+      const axis = await bound.promptSection();
+      assert.ok(
+        !inert.includes("conventions tied to the current project"),
+        "no project named → the project target stays inert",
+      );
+      assert.ok(
+        axis.includes("conventions tied to the current project"),
+        "ctx.project must reach the tenant prompt section",
+      );
+    } finally {
+      await bound.dispose();
+      await bare.dispose();
+    }
+  });
+
   it("mounts the memory tool and erases only its own tenant", async () => {
     const root = tempRoot("mount");
     const neighbour = tempRoot("neighbour");

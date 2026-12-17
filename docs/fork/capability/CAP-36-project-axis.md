@@ -1,56 +1,67 @@
-# CAP-36 — Project memory axis (rejected)
+# CAP-36 — Project memory axis (host-injected project)
 
 | Field | Value |
 |---|---|
-| **Verdict** | TASKS #7 (不做) — pointer only; the fact lives in `TASKS.md`. |
-| **Multi-tenant** | not-applicable |
-| **Upstream surface** | `src/project.ts` (`resolveProjectName`, `detectProjectSkills`), `projectStoreRef`, `projects-memory/<project>` |
-| **Fork state today** | `none`; project resolver is `() => null` at `entry.ts:429` |
-| **Enablement** | n/a |
-| **Design record** | this file; TASKS backlog #7 |
+| **Verdict** | → TASKS #7 — pointer only; status, constraint and re-open condition live in `TASKS.md`. |
+| **Multi-tenant** | applicable-with-constraint (the host names the project; the bucket stays under the tenant root) |
+| **Upstream surface** | `src/project.ts` (`detectProject`), `projectStoreRef` / `ProjectNameRef`, `projects-memory/<project>`, `memory_add{target:"project"}` |
+| **Fork state today** | wired — `ScopedHermesOptions.project` (`entry.ts:290`) → `MemoryStore` at `<tenant root>/projects/<slug>` (`entry.ts:441`); the npm provider port carries the same value as `ctx.project` (`provider.ts:54`, forwarded at `provider.ts:200`) |
+| **Enablement** | `ScopedHermesOptions.project` (one path segment, optional) — or `ProviderContext.project` through `provider.open()`; advertised as `capabilities.projectAxis` (`provider.ts:135,178`) |
+| **Design record** | `docs/fork/PROJECT-MEMORY-DESIGN.md` |
 
 ## 1. What it does
 
-Upstream splits memory by the current working directory's project: each project
-gets its own bucket under `projects-memory/<project>`, and `target:"project"`
-reads/writes there.
+Upstream keeps one memory bucket per project under `projects-memory/<project>` and
+routes the `project` memory target there. The fork keeps the storage shape and the
+routing; only the step that *discovers* the project name moves to the host.
 
-## 2. Is it applicable to a multi-tenant fork?
+## 2. Wire shape
 
-**No — not-applicable by design.** The project axis is a **shared dimension**
-keyed on `cwd`. In the tenant model the scope root *is* the isolation boundary; a
-cwd-keyed axis would either (a) collapse all tenants' projects together if the
-key were global, or (b) duplicate the scope boundary with a second, weaker key.
-The host deliberately removed this dimension. `layout.projectsRoot` exists only to
-keep upstream-compatible layout, not to expose per-project buckets.
+```ts
+openScopedHermesMemory(storageRoot, { ...options, project: "conventions" })
+// or through the npm provider descriptor — same field, one hop out:
+provider.open({ storageRoot, project: "conventions" })   // ProviderContext.project
+```
 
-## 3. Fork state today
+- `project` omitted → `projectStore` is `null`, `hasProjectStore:false`, and the
+  memory tool answers "Project memory is not available (no project detected)."
+- `project` present → `new MemoryStore({ ...config, memoryDir: <projectsRoot>/<slug> })`,
+  created if missing on open (`entry.ts:447`), and passed to
+  `registerMemoryTool`, `registerInsightsCommand`, `registerPreviewContextCommand`
+  and `promptSection()` as the project ref (`entry.ts:645-703`).
+- Invalid slug (not one path segment) → `open()` throws
+  `SCOPED_PROJECT_SLUG_INVALID` before any tenant core is acquired; a slug is one
+  segment, so `path.join(projectsRoot, slug)` cannot leave the tenant root.
 
-- `registerMemoryTool(observedPi, store, () => null, dbManager)` — the project
-  resolver is constant `null`, so `target:"project"` is inert rather than
-  dangerous.
-- `buildDirectReviewUserPrompt({ ..., currentProject: null })`.
-- `sqliteProjectFor("project")` maps to `memory` with no project name.
+## 3. What was forced
 
-## 4. What is missing
+| Upstream line | Why unusable | Substitute |
+|---|---|---|
+| `resolveProjectsRoot()` joins `AGENT_ROOT` (`paths.ts:59-62`) | tenant root is host-computed | `layout.projectsRoot` (`roots.ts:56-57,132`) |
+| `detectProject()` default cwd / `os.homedir()` (`project.ts:100-101`) | reads the process's own home and cwd | host passes `options.project`; the binder is passed as `undefined` |
+| notice echoes `process.cwd()` (`switch-project.ts:70`) | process cwd is not the tenant | view binding (see CAP-10) |
 
-Nothing that should be added; adding it means reversing #7.
+Nothing else diverges: bucket layout, `§` counting, the policy line
+(`- project: conventions tied to the current project`) and `target:"project"`
+routing are upstream code.
 
-## 5. How to turn it on
+## 4. Risks and limits
 
-Not applicable.
+- **Lock handle outside the core.** The project store's Markdown mutation lock opens
+  `<projectsRoot>/.pi-hermes-locks.sqlite` (`markdown-mutation-lock.ts:14-15`), which
+  no tenant core owns. It is closed on `erase` (`entry.ts:822`) and on the last-view
+  `dispose` (`entry.ts:837`); without that, Windows refuses to remove the tenant root.
+- **Seed on open.** `MemoryStore.saveToDisk` writes its temp dir inside `memoryDir`
+  (`memory-store.ts:997`), so the bucket directory is created at open time
+  (`entry.ts:447`), not at first bind.
+- **Project skills stay out.** `skillStore.projectSkillsDir` needs a filesystem path,
+  not a slug; it stays `null` (TASKS #2 covers skill discovery separately).
+- **No detection, no cwd.** A tenant never guesses a project from `process.cwd()` or
+  a homedir — a host that wants cwd semantics computes the slug itself.
 
-## 6. What capability it adds
+## 5. Tests
 
-If wired: per-project memory inside one tenant. Rejected because it reintroduces
-the shared dimension the host removed and would create a second, weaker isolation
-key.
-
-## 7. How the code implements it
-
-Not implemented. The `null` resolver keeps every upstream call site safe.
-
-## 8. If not supported: why
-
-**Rejected because** the project axis assumes a cwd-shared environment; the tenant
-root replaces it. This is a forced exclusion, not a missing prerequisite.
+`tests/scoped/project-memory.test.ts` (6 cases): inert without the option; write +
+advertise with it; two views of one tenant root stay apart; invalid slug throws;
+`/memory-switch-project` lists the bucket and names the binding; empty tenant says
+"No project memories found".

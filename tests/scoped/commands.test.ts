@@ -13,13 +13,17 @@ import { createFakePi } from "./tools.js";
  * went through `pi.sendMessage()`. All three halves of that were false
  * (2026-12-14 verification): registration is mode-independent, handlers speak
  * `ctx.ui`, and a web host bridges it. Omitting a path upstream runs is a
- * divergence — so the six that only need tenant-available inputs are ported.
+ * divergence — so the seven that only need tenant-available inputs are ported.
  *
- * Three stay out, each for a named constraint:
- *   memory-switch-project — machine-level project axis
+ * Two stay out, each for a named constraint:
  *   memory-sync-markdown  — AGENT_ROOT legacy layout scan
  *   memory-consolidate    — runDirectMemoryCompletion(ctx.model/…Registry), a
  *                           second LLM path beside the injected `complete`
+ *
+ * memory-switch-project left the exclusion list with backlog #14: upstream's
+ * handler is a read-only listing, so the scoped port (`src/scoped/
+ * switch-project-command.ts`) injects the project root and replaces
+ * `process.cwd()` with the view's binding.
  */
 
 const roots: string[] = [];
@@ -42,31 +46,32 @@ afterEach(async () => {
   for (const dir of roots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** The six upstream commands a tenant can serve. */
+/** The seven upstream commands a tenant can serve. */
 const PORTED = [
   "memory-pin",
   "memory-insights",
   "memory-skills",
   "memory-interview",
   "learn-memory-tool",
+  "memory-switch-project",
   "memory-preview-context",
 ] as const;
 
 /** Each has a constraint that excludes it — see the file header. */
-const EXCLUDED = ["memory-switch-project", "memory-sync-markdown", "memory-consolidate"] as const;
+const EXCLUDED = ["memory-sync-markdown", "memory-consolidate"] as const;
 
 describe("#9/#10/#11/#13/#15/#17 — upstream commands ported into the tenant", () => {
-  it("1 — mount registers exactly the six tenant-safe commands", () => {
+  it("1 — mount registers exactly the seven tenant-safe commands", () => {
     const handle = openTenant(tempRoot("ported"));
     const fake = createFakePi();
     handle.mount(fake.pi);
 
     assert.deepEqual([...fake.commands.keys()].sort(), [...PORTED].sort());
-    // Order matters only in that all six arrive from one registration block.
+    // Order matters only in that all seven arrive from one registration block.
     assert.equal(fake.commandOrder.length, PORTED.length);
   });
 
-  it("2 — the three excluded ones are absent (constraint, not oversight)", () => {
+  it("2 — the two excluded ones are absent (constraint, not oversight)", () => {
     const handle = openTenant(tempRoot("excluded"));
     const fake = createFakePi();
     handle.mount(fake.pi);
@@ -104,7 +109,7 @@ describe("#9/#10/#11/#13/#15/#17 — upstream commands ported into the tenant", 
 
     const text = messages.join("\n");
     assert.ok(text.includes("📋 Commands"), "the Commands section must still render");
-    for (const name of ["memory-consolidate", "memory-switch-project", "memory-sync-markdown", "memory-index-sessions"]) {
+    for (const name of ["memory-consolidate", "memory-sync-markdown", "memory-index-sessions"]) {
       assert.equal(text.includes(`/${name}`), false, `the mounted guide must not name /${name}`);
     }
   });

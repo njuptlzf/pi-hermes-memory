@@ -30,8 +30,8 @@ shape. The capability is identical; only the transport differs.
 - `src/scoped/compaction.ts` — `runScopedCompaction({ store, complete, gate, ... })`:
   memory + failure only, within-goal no-op, `skipped`/`deferred` semantics.
 - `handle.compact()` in `entry.ts`.
-- `capabilities.memoryCompaction` declared (`provider.ts:139`), mapped to the
-  host's `MaintenanceResult` (`provider.ts:150+`).
+- `capabilities.memoryCompaction` declared (`provider.ts:151`), mapped to the
+  host's `MaintenanceResult` (`provider.ts:216+`).
 - Upstream `registerConsolidateCommand` is **not** registered.
 
 ## 4. What is missing
