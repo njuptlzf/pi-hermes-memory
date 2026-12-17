@@ -1,5 +1,5 @@
 {
-  "$comment": "Fork-delta registry for njuptlzf/pi-hermes-memory (fork of chandra447/pi-hermes-memory). Read by scripts/upstream-divergence.mjs (`npm run upstream:check`). status=planned means we intend to diverge but have not yet; status=applied means we already do — the check fails if an `applied` entry stops diverging (upstream absorbed it, or the change was lost). baseBlob pins the upstream file at the baseline ref so the check can warn when upstream moves under us.",
+  "$comment": "Fork-delta registry for njuptlzf/pi-hermes-memory.scoped (fork of chandra447/pi-hermes-memory). Read by scripts/upstream-divergence.mjs (`npm run upstream:check`). status=planned means we intend to diverge but have not yet; status=applied means we already do — the check fails if an `applied` entry stops diverging (upstream absorbed it, or the change was lost). baseBlob pins the upstream file at the baseline ref so the check can warn when upstream moves under us.",
   "upstreamBaseline": "v0.13.0",
   "baselineCommit": "dd852f871a8486a334d219b9cbada7b4cd96d775",
   "entries": [
@@ -406,7 +406,7 @@
       "baseBlob": null,
       "path": ".github/workflows/publish.yml",
       "surface": "release pipeline",
-      "change": "registry existence check names @njuptlzf/pi-hermes-memory instead of upstream pi-hermes-memory",
+      "change": "registry existence check names @njuptlzf/pi-hermes-memory.scoped instead of upstream pi-hermes-memory",
       "reason": "The check decides whether a re-run publishes; pointing it at the wrong name makes every re-run look like a first publish."
     },
     {
@@ -543,7 +543,7 @@
       "path": "scripts/publish-scoped.mjs",
       "status": "applied",
       "surface": "publish tooling",
-      "change": "manual publish under @njuptlzf/pi-hermes-memory with dist-tag next",
+      "change": "manual publish under @njuptlzf/pi-hermes-memory.scoped with dist-tag next",
       "reason": "OIDC publishing is blocked on npm security key",
       "risk": "new",
       "anchors": [],

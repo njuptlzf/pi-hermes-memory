@@ -33,8 +33,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const REGISTRY = "https://registry.npmjs.org";
-const PACKAGE = "@njuptlzf/pi-hermes-memory";
-const ENCODED = "@njuptlzf%2fpi-hermes-memory";
+const PACKAGE = "@njuptlzf/pi-hermes-memory.scoped";
+const ENCODED = "@njuptlzf%2fpi-hermes-memory.scoped";
 
 // npm metadata can lag a successful upload by several minutes across its edges.
 // 180s proved too short in practice: the version landed but the script reported

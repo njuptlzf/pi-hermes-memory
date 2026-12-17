@@ -12,7 +12,7 @@
 - **Upstream line**: `v0.11.0` (2026-11-11) — v0.2 Skills/Curation, v0.3 Interview/Fencing/Aging,
   v0.4 SQLite FTS5 session search, v0.6 failure memory, v0.7 policy-only memory all shipped;
   dozens of follow-up fixes through v0.7.23 → v0.9.11 → v0.10.0 → v0.11.0.
-- **Fork line**: `v0.11.0-scoped.6` (2026-11-20), published as `@njuptlzf/pi-hermes-memory` under
+- **Fork line**: `v0.11.0-scoped.6` (2026-11-20), published as `@njuptlzf/pi-hermes-memory.scoped` under
   the `next` dist-tag — a host-neutral `hermes-scoped` memory provider consumed by agent-chat.
 - **Not started**: the v0.7 "Token-Aware Graph-Based Memory Retrieval" work in
   `docs/0.7/PROPOSAL.md` (Router / Ranking+Packing / Runtime Injection / graph) is a newer, separate

@@ -1,6 +1,6 @@
 # Fork-side landing — enabling a wired capability in a multi-tenant memory fork
 
-Worked example: `pi-hermes-memory` scoped fork (`hermes-memory`). Adapt names to
+Worked example: `pi-hermes-memory` scoped fork (`pi-hermes-memory.scoped`). Adapt names to
 the fork in question; the shape is the point.
 
 ## Enablement surfaces (where to configure "on")

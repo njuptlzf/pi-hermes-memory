@@ -1,6 +1,6 @@
 # Change note — scoped switch honoring: `skillsEnabled` + `quickCheckOnOpen`
 
-**PR**: njuptlzf/pi-hermes-memory#77 (squash `11113a9`, merged to `main`
+**PR**: njuptlzf/pi-hermes-memory.scoped#77 (squash `11113a9`, merged to `main`
 2026-12-06) · **Class**: defect fix (unforced drift, AGENTS.md porting
 standard) · **Release state**: landed on `main`, **not yet on npm** —
 `latest`/`next` are still `0.12.0-scoped.3`, which carries the defect. The fix

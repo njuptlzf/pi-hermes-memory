@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Fork release carrying the host-named project axis (backlog #7/#14, design
 `docs/fork/PROJECT-MEMORY-DESIGN.md`, implementation PR #101). Published as
-`@njuptlzf/pi-hermes-memory` under `next`.
+`@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **Project memory is now reachable inside a tenant (backlog #7, PR #101)**: a host names one path segment through `ScopedHermesOptions.project` (or `ProviderContext.project` for npm descriptors), and the scoped entry binds a `MemoryStore` at `<tenant root>/projects/<slug>` before mounting anything. `memory_add{target:"project"}`, insights, preview and `promptSection()` share that one binding, so the prompt never advertises a target the tool cannot write. Unbound tenants keep their pre-wiring behavior byte for byte; the `project` segment always stays inside the tenant root, so no cross-tenant axis is created. The slug is validated *before* the tenant core is claimed — a rejected `.`/`..`/absolute path can no longer leave the root occupied with an open SQLite handle.
@@ -27,7 +27,7 @@ First fork release on the upstream `0.13.0` base (engine absorbed 2026-12-12 in
 PR #93; version line reset per AGENTS.md §Releasing). The divergences baseline
 is re-pinned to `v0.13.0` (`dd852f8`) — merge drill §4 step 6; the fork-delta
 gate reports registered 156 · unregistered 0 · stale 0 · moved-upstream 0.
-Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Changed
 - **SQLite access goes through `node:sqlite` instead of `better-sqlite3` (upstream #331, `7b013f6`, released as upstream `0.13.0`)**: every store opens its connection via `openSqliteDatabase()` in `src/store/sqlite/index.ts`, which selects the `node:sqlite` or `bun:sqlite` driver at runtime. The native module and its ABI-mismatch recovery path are removed from the package (`better-sqlite3` and `@types/better-sqlite3` are gone); `engines.node` becomes `>=22.19.0`, which also drops the ABI-mismatch recovery path the fork had patched for brew Pi. No boundary shape the scoped layer uses changed — `DatabaseManager`, `AtomicLockCoordinator` and `DatabaseManager.open()` keep their public shapes. See `docs/fork/UPSTREAM-0130-REVIEW.md`.
@@ -41,7 +41,7 @@ Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ## [0.12.0-scoped.4] - 2026-12-07
 
-Fork release carrying the flush-family config wiring (backlog #25, design `docs/fork/P7-FLUSH-KNOBS-DESIGN.md`, implementation PR #79) and the config-switch honoring fix from the #24 audit (PR #77). Published as `@njuptlzf/pi-hermes-memory`.
+Fork release carrying the flush-family config wiring (backlog #25, design `docs/fork/P7-FLUSH-KNOBS-DESIGN.md`, implementation PR #79) and the config-switch honoring fix from the #24 audit (PR #77). Published as `@njuptlzf/pi-hermes-memory.scoped`.
 
 ### Fixed
 - **`skillsEnabled` and `quickCheckOnOpen` are honored (PR #77, `11113a9`)**: the procedural-skills slice (#73) killed the dead `hasSkills` declaration but left `config.skillsEnabled` itself unread — the mount registered `skill_manage` unconditionally and hardcoded `hasSkills: true` (upstream gates three sites: `index.ts:309/345`, `prompt-context.ts:19`). One `skillsEnabled` variable in `entry.ts` now gates both the mount and the flag, so prompt and mount can never diverge; `tenant-core.ts` forwards `setQuickCheckOnOpen(config.quickCheckOnOpen !== false)` before the first `getDb`, which hosts previously could not reach (upstream forwards at `index.ts:134`). Tests `skills.test.ts` cases 5–6 (case 5 fails pre-fix; default path stays on).
@@ -56,7 +56,7 @@ Fork release carrying the flush-family config wiring (backlog #25, design `docs/
 
 ## [0.12.0-scoped.3] - 2026-12-06
 
-Fork release carrying the per-tenant procedural-skills wiring (design `docs/fork/SKILLS-WIRING-DESIGN.md`, implementation PR #73). Published as `@njuptlzf/pi-hermes-memory`.
+Fork release carrying the per-tenant procedural-skills wiring (design `docs/fork/SKILLS-WIRING-DESIGN.md`, implementation PR #73). Published as `@njuptlzf/pi-hermes-memory.scoped`.
 
 ### Added
 - **Procedural skills wired into the scoped entry (backlog #1/#2/#11, PR #73)**: upstream `registerSkillTool` is reused directly on a core-level `SkillStore` rooted at `layout.skillsDir` (a previously dead field with zero consumers) — all six store options injected, no project axis (#7 stays 不做). The one forced blocker was upstream's import-time `AGENT_ROOT` (`skill-store.ts` → `paths.ts`); it becomes a lazy `resolveAgentRoot()` call inside the constructor (divergence `src/store/skill-store.ts` flipped planned → applied; upstream defaults unchanged). `capabilities.hasSkills` is now `true` only when the tool is actually mounted, killing a dead config key, and `handle.listSkills()` is the rpc-equivalent surface of the inert `/memory-skills` command (#11). Design record: `docs/fork/SKILLS-WIRING-DESIGN.md`; seam tests: `tests/scoped/skills.test.ts` (4 cases: tenant root, CRUD roundtrip, two-tenant isolation, import-time env safety).
@@ -70,7 +70,7 @@ Fork release carrying the per-tenant procedural-skills wiring (design `docs/fork
 
 ## [0.12.0-scoped.2] - 2026-11-29
 
-Fork release carrying the tenant pool (design `docs/fork/TENANT-POOL-DESIGN.md`, implementation PR #64, calibration #65). Published as `@njuptlzf/pi-hermes-memory`.
+Fork release carrying the tenant pool (design `docs/fork/TENANT-POOL-DESIGN.md`, implementation PR #64, calibration #65). Published as `@njuptlzf/pi-hermes-memory.scoped`.
 
 ### Added
 - **Tenant pool: concurrent sessions per root (PR #64)**: one shared `TenantCore` per scope root (stores, FTS5 mirror, both gates, refcount) with per-session view handles (`src/scoped/tenant-core.ts`, new; `entry.ts` `openWithRoots` becomes view construction). The host's real model — agent-chat opens a provider handle per chat run — previously made the second concurrent session on the same `(user, subject)` die with `SCOPED_ROOT_IN_USE`; now it returns a live view over the same tenant, and both sessions read/write one mirror through one gate pair. This also unblocks pi's sub-agent/forked-session patterns inheriting a tenant's memory. Admin/transient handles contend no more: they are views, not rivals.
@@ -83,7 +83,7 @@ Fork release carrying the tenant pool (design `docs/fork/TENANT-POOL-DESIGN.md`,
 
 ## [0.12.0-scoped.1] - 2026-11-29
 
-Fork release on the new upstream base. Published as `@njuptlzf/pi-hermes-memory` under `next`. Per the version-line rule (AGENTS.md §Releasing / PUBLISHING.md), merging upstream `0.12.0` resets the counter: this is `0.12.0-scoped.1`, not `0.11.0-scoped.11`.
+Fork release on the new upstream base. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`. Per the version-line rule (AGENTS.md §Releasing / PUBLISHING.md), merging upstream `0.12.0` resets the counter: this is `0.12.0-scoped.1`, not `0.11.0-scoped.11`.
 
 ### Changed
 - **Upstream v0.12.0 merged** (merge drill, PR #61): the engine absorbs #307 — hyphenated barewords (`policy-only`, `develop-tdd`, `PA-14`) in raw-operator FTS5 queries are now quoted before reaching SQLite, so `alpha OR policy-only` no longer dies with `no such column: only`; `session_search` shares the normalizer, which is the same path the scoped retrieval and the tenant mirror search ride. Fork-scoped behavior is otherwise unchanged: zero new fork edits on top of the merge, divergences baseline re-pinned to `v0.12.0` (`baselineCommit 1588d9e`).
@@ -100,7 +100,7 @@ Fork release on the new upstream base. Published as `@njuptlzf/pi-hermes-memory`
 - **Operator queries with a hyphenated term no longer fail with `no such column`** ([#307](https://github.com/chandra447/pi-hermes-memory/issues/307)): `normalizeFts5Query` handed raw-operator queries to FTS5 untouched, and FTS5 reads `policy-only` as column `policy` minus `only`, so `alpha OR policy-only` died with `no such column: only`. That message contains neither `fts5` nor `unterminated string`, so `isFts5QueryError` did not recognize it, the #122 retry never ran, and the raw SQLite error surfaced to the tool instead of returning the matches. Barewords carrying an unquoted hyphen (`policy-only`, `develop-tdd`, `PA-14`, `2-5`) are now quoted before the query reaches FTS5, while the operators and every piece of syntax the caller wrote — already-quoted phrases, column filters, `NEAR(...)` groups, `*` and a leading hyphen — stay byte-identical. `session_search` shares the normalizer, so it no longer fails on the same shape either. `isFts5QueryError` deliberately still does not match `no such column`: once the hyphen is quoted, that message means a genuine missing column and must stay visible.
 ## [0.11.0-scoped.10] - 2026-11-28
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **Manual bounded compaction — `handle.compact()` / `session.compact()` (backlog #12, PR #56)**: a host-triggered one-shot shrink that brings the per-scope `memory` and `failure` stores back inside their capacity goal, reusing the already-mounted `consolidateViaCompletion` (same single-prompt, `requireShrink` path the overflow auto-consolidation uses — no subprocess, no upstream file touched; upstream's `/memory-consolidate` is a forced class: inert rpc `registerCommand` + child spawn + project target). New fork-owned `src/scoped/compaction.ts` (`runScopedCompaction`): within-goal stores are a free no-op (`capacityUsage ≤ capacityGoal`, no LLM paid), `skipped:"no-completion"` without an injected completion, `deferred` when the per-tenant background gate is busy. The gate was hoisted from `mount()` to `openWithRoots` so review/flush/correction and a manual compact share one slot per tenant (never interleave writes); `compact()` is legal before mount and awaits `ready` (capacity reads before the disk load would false-noop). The profile is never a target (type-level `CompactionTarget = "memory" | "failure"`; `layered-store.ts` routes the consolidator to the scope store only). Provider maps to the host `MaintenanceResult` shape (`affected` = targets that did work) and declares `capabilities.memoryCompaction: true`. Design record `docs/fork/MEMORY-COMPACT-DESIGN.md`. Tests: `tests/scoped/compaction.test.ts` (10 cases incl. the overflow-grace recovery loop under `memoryMode: legacy-inject`). Host-side contract (`MemoryProviderSession.compact?` + `capabilities.memoryCompaction` + `requiresMemoryCompaction` + mismatch warning) landed in agent-chat PR #30.
@@ -112,7 +112,7 @@ Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ## [0.11.0-scoped.9] - 2026-11-27
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **Host data-retention policy reachability (P6 §7, PR #42)**: `ProviderContext.policy` (structural mirror, zero imports like `history`) is forwarded to `openScopedHermesMemory`; a new `ScopedHermesOptions.policy` plus a `ScopedMemoryTuning.retentionDays` fallback fold into the upstream `config.sessionRetentionDays` (Chain A, same shape as the existing `reviewEveryTurns -> nudgeInterval` fold; `types.ts:142`). Precedence: host policy > caller tuning > raw config spread > upstream default 0. The provider declares `capabilities.dataRetention: true` — the C6 fact agent-chat warns against when a product names a retention policy the provider cannot keep. With no `policy` and no `tuning` the value stays `undefined` and the prune gate reads 0, so host behavior is unchanged until a product opts in. Tests: `tests/scoped/session-maintenance.test.ts` cases 7–8, `tests/scoped/provider.test.ts` descriptor pin; design record `docs/fork/P6-SESSION-MAINTENANCE-DESIGN.md` §7. Host-side contract (agent-chat `MemoryPolicy` + manifest `agent.memory.policy` + mismatch warning) landed in agent-chat PR #22.
@@ -122,7 +122,7 @@ Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ## [0.11.0-scoped.8] - 2026-11-25
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **Cross-session recall via the host history port (backlog #3, completion of the current-session slice)**: with agent-chat's `MemoryHistoryPort` injected, the scoped adapter lists previously saved sessions of the scope on open, reloads only those whose `updatedAt` changed, indexes them into the same per-tenant `messages`/`message_fts` tables through upstream's shipped `indexSession` (no new parser), and reconciles rows for sessions no longer in the host's authoritative list. Bounded to 50 sessions per open (upstream's `maxFilesToIndex` default), lazy/best-effort, dispose-safe; the live session is protected from reconcile deletes. The port is optional — hosts without it keep the current-session behavior exactly. Design: `docs/fork/SESSION-BACKFILL-DESIGN.md`; host contract design in agent-chat `docs/design/记忆历史端口设计稿.md` (PR #17). Tests: `tests/scoped/session-backfill.test.ts` (10 cases).
@@ -133,7 +133,7 @@ Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ## [0.11.0-scoped.7] - 2026-11-23
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **Standing instructions at the user level (P5 candidate #8)**: a user's pinned `<sharedRoot>/profile/STANDING.md` (scope fallback to `<memoryDir>/STANDING.md`) is loaded once per session and injected as a `<standing-instructions>` block **last** in every prompt, marked as the user's own directive. Prompt-only — no tool or command can write the file; authoring stays with the user/editor or host. Enable with `tuning.standingInstructions` (maps to upstream `standingInstructionsEnabled`, default true). Isolated per user, shared across that user's scopes.
@@ -157,7 +157,7 @@ Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ## [0.11.0-scoped.6] - 2026-11-20
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **Per-turn automatic retrieval (v0.7 slice)**: on relevant user turns, the scoped adapter queries its own per-scope FTS5 mirror and injects a bounded `<retrieved-memory security="untrusted-context">` block via `before_agent_start`. A pure heuristic Router decides retrieve/skip (prior context, debugging, preferences); generic questions are left alone. Every candidate passes `scanContent()` at read time; 1200-token default / 1500 hard cap. New `hasAutoRetrieval` capability flag is claimed in the policy prompt **only** when the handler is actually mounted. Opt out with `autoRetrieve: false`; tune with `retrievalBudget`.
@@ -171,7 +171,7 @@ Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ## [0.11.0-scoped.5] - 2026-11-20
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **`hermes-scoped` now declares `capabilities.sharedProfile: true`** (C6). The host-neutral provider descriptor advertises the cross-scope user-profile capability it already implements (`target:"user"` → `<sharedRoot>/profile/USER.md`, split erasure), so a host can warn when a product depending on that capability selects a provider that lacks it. Structured shape only — no host SDK import.
@@ -181,7 +181,7 @@ Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ## [0.11.0-scoped.4] - 2026-11-19
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **Manual publish script** `scripts/publish-scoped.mjs`: cuts a release from the machine's already-authenticated npm, so the fork is no longer blocked on CI OIDC publishing. It pins the official registry (bypassing stale local mirrors), guards against version drift, a dirty tree, duplicate versions and credential-shaped files in the tarball, and polls npm until the dist-tag propagates. It never reads or logs the token.
@@ -191,18 +191,18 @@ Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ## [0.11.0-scoped.3] - 2026-11-19
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **All four P0 memory capabilities in the scoped (multi-tenant) entry**: `memory_search` (per-scope FTS5 mirror), auto-consolidation, background review (turn-triggered) and session flush (shutdown), all wired through a single host-injected `MemoryCompletion` callback. The host owns timeout/budget; the provider never spawns, reads env, or touches credentials.
 - **24-case memory-quality eval set** in CI: recall, boundary and adversarial (prompt injection, out-of-scope targets, oversized input), with a 90% overall / 100% adversarial pass line.
 
 ### Fixed
-- **`repository.url` now points at `njuptlzf/pi-hermes-memory`** (was still upstream `chandra447`), which npm requires to match for OIDC trusted publishing. This was the root cause of the `E404` on `npm publish`.
+- **`repository.url` now points at `njuptlzf/pi-hermes-memory.scoped`** (was still upstream `chandra447`), which npm requires to match for OIDC trusted publishing. This was the root cause of the `E404` on `npm publish`.
 
 ## [0.11.0-scoped.2] - 2026-11-18
 
-Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory` under `next`.
+Fork-only prerelease. Published as `@njuptlzf/pi-hermes-memory.scoped` under `next`.
 
 ### Added
 - **`memory_search` in the scoped (multi-tenant) entry**: the existing FTS5 retrieval tool is now mounted with one SQLite mirror per scope under `layout.memoryDir`. Markdown is seeded into the mirror on open (idempotent, fingerprint-gated), and writes are mirrored through the tool's reconcile observer. The shared cross-scope profile is mirrored into the calling scope so `user` entries are searchable in the same session.

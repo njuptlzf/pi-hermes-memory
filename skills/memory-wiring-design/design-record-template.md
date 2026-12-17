@@ -90,7 +90,7 @@ implementer discover it by debugging red tests.
 ## 6. Ship order
 Design → implementation (fails-then-passes) → `npm run check` → targeted tests
 → full suite (`TEST_TIMEOUT=400 npm test`) → `npm run upstream:check:ci` →
-PR (base/head both `njuptlzf/pi-hermes-memory`) → TASKS.md update.
+PR (base/head both `njuptlzf/pi-hermes-memory.scoped`) → TASKS.md update.
 
 ## 7. Host reachability (if a host contract field is needed)
 Fork record declares what it needs; host-side wiring detail belongs to the

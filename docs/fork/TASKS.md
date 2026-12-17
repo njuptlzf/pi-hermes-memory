@@ -43,7 +43,7 @@ release checklist (`docs/PUBLISHING.md`), not as separate archaeology.
 | --- | --- | --- |
 | Tenant-safe scoped entry (per-scope store, no env/globals) | `7c23d00` | |
 | Cross-scope user profile + capability-aware policy | `0e18097` | |
-| Publishable package + host-neutral provider descriptor | `ee3d8dd` | `@njuptlzf/pi-hermes-memory`, `hermes-scoped` |
+| Publishable package + host-neutral provider descriptor | `ee3d8dd` | `@njuptlzf/pi-hermes-memory.scoped`, `hermes-scoped` |
 | Publish under scoped name + credential guard | `32f3258`, `ce48f29` | `prepublishOnly` rejects credential-shaped files |
 | Release smoke fix | `a505420` | tag `v0.11.0-scoped.1` |
 | **`memory_search` wiring (per-scope FTS5 mirror)** | `cfa6254` | see below |
@@ -75,7 +75,7 @@ be moved with `npm dist-tag add` even though `publish-scoped.mjs` refuses to
 default install.
 
 **The package is fork-owned — "stable" can only mean a fork build.** Every
-published version of `@njuptlzf/pi-hermes-memory` is on the `*-scoped.N` line,
+published version of `@njuptlzf/pi-hermes-memory.scoped` is on the `*-scoped.N` line,
 starting at `0.11.0-scoped.1` (`ee3d8dd`, the fork's publishable-package commit).
 The upstream source repository (`chandra447/pi-hermes-memory`) publishes a
 *different package name*; nothing from upstream ever lands on this package's
@@ -297,8 +297,8 @@ To re-enable, in order:
    TOTP (`TotpDeprecated:true`); only a physical/passkey factor is accepted.
    npm requires 2FA at account level before it will let us edit package
    settings ("Please configure 2FA to edit this package").
-2. On npmjs.com → `@njuptlzf/pi-hermes-memory` → Settings → Trusted publishing,
-   add a GitHub Actions publisher: user `njuptlzf`, repo `pi-hermes-memory`,
+2. On npmjs.com → `@njuptlzf/pi-hermes-memory.scoped` → Settings → Trusted publishing,
+   add a GitHub Actions publisher: user `njuptlzf`, repo `pi-hermes-memory.scoped`,
    workflow `publish.yml`, environment `publish`, and **check "Allow npm
    publish"** (new configs default to stage-only). The `repository.url` drift
    that caused the earlier E404 is already fixed in `package.json`.
@@ -351,7 +351,7 @@ install. These make the default-timeout full suite deterministic.
 - `release.yml` **always checks out `main`**, whose `package.json` used to be
   `0.11.0` (the pre-fork version, before the fork introduced scoped packaging).
   Running it would publish the wrong package. Do not use it for the fork line.
-- **All versions on npm are fork builds.** `@njuptlzf/pi-hermes-memory` is the
+- **All versions on npm are fork builds.** `@njuptlzf/pi-hermes-memory.scoped` is the
   fork's own package (created at `ee3d8dd`); upstream's source repo publishes
   under a different name. The `*-scoped.N` suffix is this fork's release line,
   not a signal that a non-fork "stable" exists. Promoting a build to `latest`

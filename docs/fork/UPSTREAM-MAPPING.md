@@ -253,7 +253,7 @@ TypeScript loader in the host's build. Three changes, all fork-owned:
 
 | Change | Why |
 | --- | --- |
-| package name → `@njuptlzf/pi-hermes-memory` | the unscoped `pi-hermes-memory` on npm is upstream's; a fork publishing under it would either fail or shadow it |
+| package name → `@njuptlzf/pi-hermes-memory.scoped` | the unscoped `pi-hermes-memory` on npm is upstream's; a fork publishing under it would either fail or shadow it |
 | `exports` becomes conditional: `agent-chat-source` → `src/*.ts`, `default` → `dist/*.js` | matches the host repo's own convention: their tsc resolves source, their runtime loads `dist` |
 | `build` / `prepack` scripts (`tsc -p tsconfig.json`) | `dist` is a build artifact, so it is produced at pack time and never committed (`dist/` stays gitignored) |
 
@@ -261,9 +261,9 @@ Verified end to end without a registry account, using the same code path a
 registry install uses:
 
 ```bash
-npm pack                        # -> njuptlzf-pi-hermes-memory-0.11.0-scoped.1.tgz
+npm pack                        # -> njuptlzf-pi-hermes-memory.scoped-0.11.0-scoped.1.tgz
 cd /tmp/npm-consumer && npm install /path/to/that.tgz
-node -e "import('@njuptlzf/pi-hermes-memory/scoped-provider').then(m => m.default.open({ storageRoot }))"
+node -e "import('@njuptlzf/pi-hermes-memory.scoped/scoped-provider').then(m => m.default.open({ storageRoot }))"
 # -> hermes-scoped 0.11.0-scoped.1, selfInjects: false, section 4114 chars, erase: true
 ```
 

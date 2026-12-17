@@ -7,7 +7,7 @@ description: Guides wiring an upstream memory engine's capabilities into a multi
 
 This skill is for the **provider/fork side**: deciding whether and how to port a
 capability from an upstream memory engine into a multi-tenant fork. Worked example:
-`hermes-memory` (scoped fork of `pi-hermes-memory`). It is **not** for wiring a
+`pi-hermes-memory.scoped` (scoped fork of `pi-hermes-memory`). It is **not** for wiring a
 plugin into the agent-chat platform — that is `agentchat-plugin-wiring`.
 
 **Terminal output: a wiring design record.** A successful run does not stop at a
@@ -163,7 +163,7 @@ the fork's carrier with realistic host-supplied data and inspect the result:
    sides and ask what the asserting party can actually observe. Naming drift and
    unverifiable assertions are the two defect classes this step exists to catch
    (both were caught this way on the #12/#18 pair).
-8. PR base/head both `njuptlzf/pi-hermes-memory`; `npm run upstream:check:ci`
+8. PR base/head both `njuptlzf/pi-hermes-memory.scoped`; `npm run upstream:check:ci`
    must be green before merge.
 
 ## References
