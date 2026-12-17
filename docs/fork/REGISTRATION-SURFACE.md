@@ -57,7 +57,7 @@
 | C3 | `index.ts:400` | `/memory-skills` | `entry.ts` §9 | **已接**（TASKS #11） | 命令 + 工具 `skill_manage` + handle `listSkills()` |
 | C4 | `index.ts:401` | `/memory-interview` | `entry.ts` §9 | **已接**（TASKS #13） | `registerInterviewCommand`（`interview.ts:13`） |
 | C5 | `index.ts:402` | `/memory-switch-project` | 无 | **延后**（TASKS #14；blocked-by #7） | 依赖 #7：租户布局已有 `projectsRoot`，缺 project slug 注入 |
-| C6 | `index.ts:403` | `/learn-memory-tool` | `entry.ts` §9 | **已接**（TASKS #15） | `registerLearnMemoryCommand`（`learn-memory.ts:7`），静态文本 |
+| C6 | `index.ts:403` | `/learn-memory-tool` | `entry.ts` §9 | **已接**（TASKS #15） | `registerLearnMemoryCommand`（`learn-memory.ts:25`），静态文本 + 可选 `lineOverrides`（`entry.ts:141` 传租户替换） |
 | C7 | `index.ts:404` | `/memory-sync-markdown` | 无 | **不做**（TASKS #16；not-applicable） | 扫 `AGENT_ROOT` 遗留布局（`sync-markdown-memories.ts:52-72`） |
 | C8 | `index.ts:405` | `/memory-preview-context` | `entry.ts` §9 | **已接**（TASKS #17） | `registerPreviewContextCommand`（`preview-context.ts:25`） |
 | C9 | `index.ts:406` | `/memory-pin`（`standingStore` 门控） | `entry.ts` §9 | **已接**（TASKS #9；模型写面 forbidden） | `registerStandingPinCommand`（`standing-pin.ts:52`）写租户 `standingFile` |

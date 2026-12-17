@@ -39,6 +39,14 @@ import { AGENT_ROOT } from "../paths.js";
 import { canonicalMarkdownIdentity, withMarkdownMutationLock } from "./markdown-mutation-lock.js";
 
 const MAX_EXTERNAL_WRITE_RETRIES = 2;
+/**
+ * Actionable tail of the repeated-external-write error, naming upstream's
+ * repair command. A caller whose deployment does not register that command
+ * overrides just this sentence through `setRepairHint()`; the invariant
+ * sentences before it are never overridable.
+ */
+const DEFAULT_REPAIR_HINT =
+  "If you edited the file manually, re-run the memory tool or /memory-sync-markdown after the file is stable.";
 const RECOVERY_ACTIVE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 const RECOVERY_SNAPSHOT_MIN_INTERVAL_MS = 60 * 60 * 1000;
 const RECOVERY_MAX_COUNT = 32;
@@ -68,6 +76,7 @@ export class MemoryStore {
   private consolidator: ((target: "memory" | "user" | "failure", signal?: AbortSignal) => Promise<ConsolidationResult>) | null = null;
   private overflowSince: Partial<Record<"memory" | "user" | "failure", number>> = {};
   private mutationObserver: ((target: "memory" | "user" | "failure", entries: string[]) => Promise<string | null | undefined>) | null = null;
+  private repairHint: string | null = null;
 
   constructor(private config: MemoryConfig) {}
 
@@ -83,6 +92,17 @@ export class MemoryStore {
     fn: (target: "memory" | "user" | "failure", entries: string[]) => Promise<string | null | undefined>,
   ): void {
     this.mutationObserver = fn;
+  }
+
+  /**
+   * Replace the actionable tail of the repeated-external-write error.
+   *
+   * Upstream's default tells the reader to run `/memory-sync-markdown`, which a
+   * deployment may not register. Only the tail is replaceable: the two
+   * sentences before it state what happened to the file and stay true everywhere.
+   */
+  setRepairHint(hint: string): void {
+    this.repairHint = hint;
   }
 
   // ─── Path helpers ───
@@ -951,7 +971,9 @@ export class MemoryStore {
           if (attempt >= MAX_EXTERNAL_WRITE_RETRIES) {
             return await this.finalizeTargetMutation(target, storagePath, {
               success: false,
-              error: "Memory file changed repeatedly during this update. No external changes were overwritten. If you edited the file manually, re-run the memory tool or /memory-sync-markdown after the file is stable.",
+              error:
+                "Memory file changed repeatedly during this update. No external changes were overwritten. " +
+                (this.repairHint ?? DEFAULT_REPAIR_HINT),
             });
           }
         }

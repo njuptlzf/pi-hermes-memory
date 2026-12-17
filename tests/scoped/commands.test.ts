@@ -76,6 +76,39 @@ describe("#9/#10/#11/#13/#15/#17 — upstream commands ported into the tenant", 
     }
   });
 
+  it("2b — the mounted learn-memory-tool guide teaches none of the excluded commands", async () => {
+    // Test 2 checks the registry; this checks the *content* a user reads. The
+    // guide is upstream text, so the mount has to hand it the tenant wording
+    // (`SCOPED_LEARN_OVERRIDES`) — an unmounted table would pass test 2 and still
+    // send the reader to "unknown command".
+    const handle = openTenant(tempRoot("learn-guide"));
+    const fake = createFakePi();
+    handle.mount(fake.pi);
+
+    const command = fake.commands.get("learn-memory-tool");
+    assert.ok(command?.handler, "learn-memory-tool must carry a handler");
+
+    const messages: string[] = [];
+    for (const section of ["📦", "🔧", "📋", "✅", "🔄", "🏗️", "❓"]) {
+      const ctx = {
+        ui: {
+          notify: (message: string) => messages.push(message),
+          select: async () => section,
+          confirm: async () => false,
+          input: async () => undefined,
+        },
+        signal: undefined,
+      };
+      await command.handler("", ctx);
+    }
+
+    const text = messages.join("\n");
+    assert.ok(text.includes("📋 Commands"), "the Commands section must still render");
+    for (const name of ["memory-consolidate", "memory-switch-project", "memory-sync-markdown", "memory-index-sessions"]) {
+      assert.equal(text.includes(`/${name}`), false, `the mounted guide must not name /${name}`);
+    }
+  });
+
   it("3 — a ported handler runs and its output reaches ctx.ui.notify", async () => {
     // This is the assertion that would have caught the original claim: the
     // command executes AND its output lands on the channel a host bridges.

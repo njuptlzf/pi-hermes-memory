@@ -115,6 +115,50 @@
       "baseBlob": "f3b75078348d8aec1d25661eadf01d1c030272a2"
     },
     {
+      "path": "src/tools/memory-tool.ts",
+      "status": "applied",
+      "surface": "memory tool sync-repair hints",
+      "change": "registerMemoryTool() gains an optional trailing syncHints parameter carrying the three user-facing strings that name /memory-sync-markdown (replace/remove matched=0, degraded FTS5 repair); DEFAULT_SYNC_HINTS reproduces the upstream text verbatim, so the upstream entry in src/index.ts is byte-for-byte unchanged in behavior",
+      "reason": "A tenant exposes no /memory-sync-markdown command (tests/scoped/commands.test.ts:56 keeps it unregistered for the AGENT_ROOT legacy-layout constraint), so the tool was telling users to run a command that does not exist. Injecting the text keeps the engine's logic and the upstream defaults intact instead of forking the handler or hardcoding scoped wording into an upstream file.",
+      "risk": "edit",
+      "anchors": [
+        "registerMemoryTool",
+        "syncReplaceToSqlite",
+        "syncRemoveFromSqlite",
+        "degradedRepairMessage",
+        "DEFAULT_SYNC_HINTS"
+      ],
+      "baseBlob": "605777accf440361078306a07f35818e444c7025"
+    },
+    {
+      "path": "src/handlers/learn-memory.ts",
+      "status": "applied",
+      "surface": "/learn-memory-tool guide text",
+      "change": "registerLearnMemoryCommand() gains an optional trailing lineOverrides parameter (LearnMemoryLineOverride[]: substring match -> whole-line replacement, or null to drop the line) applied to the rendered section just before ctx.ui.notify; the default empty list leaves every upstream string byte-identical, so the upstream call in src/index.ts is unchanged",
+      "reason": "The guide is upstream's machine-wide tutorial, so inside a tenant it taught four commands this entry never registers (/memory-consolidate, /memory-switch-project, /memory-index-sessions, /memory-sync-markdown), a ~/.pi/agent/memory/ path the host never uses, and memoryMode=\"legacy-inject\", a switch this entry does not have. Following it yielded 'unknown command'. Injecting line substitutions keeps the upstream text and the handler's structure intact instead of forking the guide; the tenant wording lives in SCOPED_LEARN_OVERRIDES (src/scoped/entry.ts) and is pinned by tests/scoped/phantom-hints.test.ts.",
+      "risk": "edit",
+      "anchors": [
+        "registerLearnMemoryCommand",
+        "LearnMemoryLineOverride",
+        "applyLineOverrides"
+      ],
+      "baseBlob": "21443fb5163fb78105d1417a265fe120979f9d33"
+    },
+    {
+      "path": "src/store/memory-store.ts",
+      "status": "applied",
+      "surface": "repeated-external-write error text",
+      "change": "the exhausted-retry error's actionable tail moves into DEFAULT_REPAIR_HINT and becomes overridable through setRepairHint(); the two invariant sentences before it stay hardcoded, so the default text is byte-identical to upstream",
+      "reason": "The default tail tells the reader to run /memory-sync-markdown, which this entry does not register (AGENT_ROOT legacy-layout constraint), so the error pointed at a command that would fail. Only the actionable sentence is injectable: what happened to the file is true everywhere and must not be rewordable by a caller. No injection surface existed in the store, which is why this is the minimum viable edit rather than a scoped reimplementation.",
+      "risk": "edit",
+      "anchors": [
+        "DEFAULT_REPAIR_HINT",
+        "setRepairHint",
+        "repairHint"
+      ],
+      "baseBlob": "8ddb2fff12be43a1103868403096846d5fb8f381"
+    },
+    {
       "path": "src/store/skill-store.ts",
       "status": "applied",
       "surface": "skill store",
@@ -664,6 +708,36 @@
       "risk": "edit",
       "anchors": [],
       "baseBlob": "e763dea6196757ab5ea3b93077834a9554a004ce"
+    },
+    {
+      "path": "tests/store/memory-store.test.ts",
+      "status": "applied",
+      "surface": "store tests",
+      "change": "adds a case proving setRepairHint() swaps only the actionable tail of the exhausted-retry error while the invariant sentences survive",
+      "reason": "New store behavior (see src/store/memory-store.ts) needs its default and its override pinned where the upstream case already lives.",
+      "risk": "edit",
+      "anchors": [],
+      "baseBlob": "3bfbc261f389780799586a083a65c6aac88f67d8"
+    },
+    {
+      "path": "tests/handlers/learn-memory.test.ts",
+      "status": "applied",
+      "surface": "learn-memory-tool tests",
+      "change": "pins the default (upstream) guide text line by line and the applyLineOverrides contract (first match per line, null drops, no re-scan of a replacement)",
+      "reason": "The overrides in src/scoped/entry.ts are only safe while the upstream text they match stays upstream's; this file is where an upstream rewording shows up before it silently re-exposes a phantom command.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "tests/scoped/phantom-hints.test.ts",
+      "status": "applied",
+      "surface": "tenant user-facing text tests",
+      "change": "asserts the tenant guide names no unregistered command, machine-wide path or legacy mode; asserts every override still matches a real upstream line; drives the real repeated-external-write error through a mounted tenant to prove the repair hint is wired",
+      "reason": "Fork-owned test for the two phantom-command surfaces (backlog #15 guide text, src/store/memory-store.ts repair tail); the wiring assertions belong here, not in the upstream-file tests.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
     },
     {
       "path": "tests/project-rebinding.test.ts",
@@ -1600,11 +1674,21 @@
       "path": ".gitignore",
       "status": "applied",
       "surface": "repo config",
-      "change": "ignore .serena and .trae/ (local IDE tool spill) so they never enter the fork-delta gate",
+      "change": "ignore .serena, .trae/ and .tmp-hub-diff/ (local IDE / skill-hub tool spill) so they never enter the fork-delta gate",
       "reason": "Fork-local tooling ignores; upstream has no equivalent. Keeps the gate focused on real deltas.",
       "risk": "low",
       "anchors": [],
       "baseBlob": "854903164902f754fc29a1560e0a0973bf0c76bf"
+    },
+    {
+      "path": "tests/tools/memory-tool.test.ts",
+      "status": "applied",
+      "surface": "memory tool tests",
+      "change": "4 cases pinning the sync-hint contract: no hints keeps the upstream /memory-sync-markdown wording byte for byte; replace/remove matched=0 and a degraded FTS5 mirror each use the injected tenant wording and mention no command the tenant does not register",
+      "reason": "Fork-owned file. The injection point lives in an upstream file (src/tools/memory-tool.ts); these tests are what stop the scoped hints from silently reverting to a command the tenant cannot run.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
     },
     {
       "path": "tests/scoped/commands.test.ts",

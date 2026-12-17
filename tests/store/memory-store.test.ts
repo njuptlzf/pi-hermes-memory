@@ -2440,5 +2440,35 @@ describe("MemoryStore", { concurrency: 1 }, () => {
       assert.deepEqual((store as any).memoryEntries, diskEntries);
     });
 
+    it("replaces only the actionable tail when a repair hint is injected", async () => {
+      // The tail names /memory-sync-markdown, which a deployment may not
+      // register (see src/scoped/tenant-core.ts). The two sentences before it
+      // state what happened to the file and must survive the override.
+      const store = new MemoryStore(makeConfig());
+      await store.loadFromDisk();
+      await store.add("memory", `${TEST_MARKER} existing`);
+      store.setRepairHint("Ask the host to repair the mirror; this deployment has no such command.");
+
+      const originalRead = (store as any).readFileState.bind(store);
+      const canonicalMemoryPath = await fs.realpath(memoryPath);
+      let lieCounter = 0;
+      (store as any).readFileState = async (filePath: string) => {
+        const state = await originalRead(filePath);
+        if (filePath === canonicalMemoryPath) {
+          lieCounter += 1;
+          return { ...state, fingerprint: `mismatch-${lieCounter}-${state.fingerprint}` };
+        }
+        return state;
+      };
+
+      const result = await store.add("memory", `${TEST_MARKER} local add`);
+
+      assert.equal(result.success, false);
+      assert.match(result.error ?? "", /changed repeatedly/);
+      assert.match(result.error ?? "", /No external changes were overwritten\./);
+      assert.match(result.error ?? "", /Ask the host to repair the mirror/);
+      assert.doesNotMatch(result.error ?? "", /memory-sync-markdown/);
+    });
+
   });
 });

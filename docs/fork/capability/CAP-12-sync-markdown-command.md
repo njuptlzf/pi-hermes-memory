@@ -35,6 +35,30 @@ no real consumer asking for it.
 - Per-open reconciliation: `reconcileMarkdownMemoryScope` runs during `ready`.
 - `handle.reindexSessions()` exists for the *session* mirror, which is a
   different store; it does not repair memory Markdown.
+- **The tool no longer points at this command (fixed 2026-12-16).**
+  `src/tools/memory-tool.ts` used to name `/memory-sync-markdown` in three
+  user-facing strings — replace `matched === 0`, remove `matched === 0`, and the
+  degraded-FTS5 repair message (`syncReplaceToSqlite`, `syncRemoveFromSqlite`,
+  `degradedRepairMessage`). A tenant registers no such command
+  (`tests/scoped/commands.test.ts:56`), so the advice was unreachable.
+  `registerMemoryTool()` now accepts an optional trailing
+  `MemoryToolSyncHints`; `DEFAULT_SYNC_HINTS` keeps the upstream text verbatim
+  for the Pi entry (`src/index.ts` unchanged in behavior), and
+  `src/scoped/entry.ts` injects wording that says the Markdown file is the
+  source of truth instead of naming a command. Pinned by 4 cases in
+  `tests/tools/memory-tool.test.ts`; the upstream-file delta is registered in
+  `docs/fork/divergences.json` (`src/tools/memory-tool.ts`, `risk: "edit"`).
+- **The last occurrence is fixed too (2026-12-16):** the exhausted lock-retry
+  error used to name the command from inside `MemoryStore`, where there was no
+  injection point. Its actionable tail now lives in `DEFAULT_REPAIR_HINT`
+  (`src/store/memory-store.ts:48`) and is overridable through `setRepairHint()`
+  (`:104`); the error site is `:976` and `src/scoped/tenant-core.ts:127` injects
+  tenant wording. The two invariant sentences before the tail stay hardcoded, so
+  the default text is byte-identical to upstream and
+  `tests/store/memory-store.test.ts:2435` still asserts it. Cross-checked by a
+  second store case and by an end-to-end mounted-tenant case in
+  `tests/scoped/phantom-hints.test.ts`; registered in `divergences.json`
+  (`src/store/memory-store.ts`, `risk: "edit"`). TASKS #16 carries the status.
 
 ## 4. What is missing
 

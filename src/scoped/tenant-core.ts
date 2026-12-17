@@ -119,6 +119,15 @@ function createTenantCore(options: ScopedHermesOptions, roots: ScopedRoots): Ten
   const profileStore = layout.profileDir === null
     ? null
     : new MemoryStore({ ...config, memoryDir: layout.profileDir });
+  // Upstream's default tail names /memory-sync-markdown, which this entry never
+  // registers (backlog #16 family: teaching a command that does not exist). Same
+  // wording family as SCOPED_SYNC_HINTS in entry.ts — this deployment has no
+  // mirror-repair command, so the hint must not point at one.
+  for (const repairStore of [scopeStore, profileStore]) {
+    repairStore?.setRepairHint(
+      "If you edited the file manually, re-run the memory tool once the file is stable; this deployment exposes no mirror-repair command.",
+    );
+  }
   const store = profileStore === null
     ? scopeStore
     : createLayeredStore({ scopeStore, profileStore });
