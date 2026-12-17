@@ -74,7 +74,7 @@ upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
 | extended memory store (`memories`) | [CAP-22](capability/CAP-22-extended-memory-store.md) | — (wired) | applicable | always on |
 | FTS5 mirror + query normalization | [CAP-23](capability/CAP-23-fts5-mirror.md) | — (wired) | applicable | always on |
 | per-turn automatic retrieval | [CAP-24](capability/CAP-24-auto-retrieval.md) | — (wired) | applicable | `options.autoRetrieve` (opt-out) |
-| secret / injection scanning on write | [CAP-25](capability/CAP-25-secret-scanning.md) | — (wired) | applicable | always on |
+| secret / injection scanning on write | [CAP-25](capability/CAP-25-write-scanning.md) | — (wired) | applicable | always on |
 | failure injection + failure aging | [CAP-26](capability/CAP-26-failure-injection.md) | — (wired) | applicable | `failureInjectionEnabled`, `failureInjectionMaxAgeDays` |
 | recovery sidecar convergence | [CAP-27](capability/CAP-27-recovery-maintenance.md) | → TASKS #4 | applicable-with-constraint | runs in `ready` |
 | session retention prune | [CAP-28](capability/CAP-28-session-retention.md) | → TASKS #4 | applicable | `ctx.policy.dataRetentionDays` |

@@ -1423,7 +1423,7 @@
       "baseBlob": null
     },
     {
-      "path": "docs/fork/capability/CAP-25-secret-scanning.md",
+      "path": "docs/fork/capability/CAP-25-write-scanning.md",
       "status": "applied",
       "surface": "capability record",
       "change": "Fork-owned capability record documenting multi-tenant applicability, current fork state, gap, enablement, gained capability and implementation chain",
