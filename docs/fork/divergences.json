@@ -1699,6 +1699,36 @@
       "risk": "new",
       "anchors": [],
       "baseBlob": null
+    },
+    {
+      "path": "docs/fork/PROJECT-MEMORY-DESIGN.md",
+      "status": "applied",
+      "surface": "fork design record",
+      "change": "implementation contract for the host-named project axis: forced constraints (upstream os.homedir/process.cwd/AGENT_ROOT), the ProviderContext.project port, real call chain with code shapes, full impact surface, decisions D1-D5, tests and deliberately out-of-scope re-binding",
+      "reason": "Fork-owned design record; the scoped reimplementation must be justified by a constraint, not taste. Never conflicts on merge.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "src/scoped/switch-project-command.ts",
+      "status": "applied",
+      "surface": "scoped command registration",
+      "change": "register the list-only upstream /memory-switch-project handler in the tenant against layout.projectsRoot, naming the host-bound project instead of process.cwd(); no switch/rebinding surface is invented",
+      "reason": "Fork-owned file. registerCommand is not a forced constraint (accepted in every mode, getCommand does not filter); the forced differences are only the tenant root and the tail. A rebinding path would exceed upstream's surface.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
+    },
+    {
+      "path": "tests/scoped/project-memory.test.ts",
+      "status": "applied",
+      "surface": "scoped entry",
+      "change": "end-to-end cases for the project axis: memory_add{target:'project'} writes under layout.projectsRoot, promptSection advertises only mounted surfaces, the command reads the tenant root, and an unbound tenant keeps its pre-wiring behaviour",
+      "reason": "Fork-owned file; the tool/prompt/command contract needs tests, not comments.",
+      "risk": "new",
+      "anchors": [],
+      "baseBlob": null
     }
   ]
 }
