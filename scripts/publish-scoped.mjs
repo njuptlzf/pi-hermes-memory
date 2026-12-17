@@ -110,6 +110,10 @@ async function registryMeta() {
   const url = `${REGISTRY}/${ENCODED}?t=${Date.now()}`;
   try {
     const response = await fetch(url, { headers: { accept: "application/json" } });
+    // A 404 means the package does not exist on npm yet (first publish), not a
+    // network failure. Treat it as empty metadata so the preflight and the
+    // post-publish propagation check both work for a brand-new package name.
+    if (response.status === 404) return { versions: {}, "dist-tags": {} };
     if (!response.ok) return null;
     return await response.json();
   } catch {
