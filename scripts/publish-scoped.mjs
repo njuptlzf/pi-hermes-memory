@@ -37,9 +37,11 @@ const PACKAGE = "@njuptlzf/pi-hermes-memory.scoped";
 const ENCODED = "@njuptlzf%2fpi-hermes-memory.scoped";
 
 // npm metadata can lag a successful upload by several minutes across its edges.
-// 180s proved too short in practice: the version landed but the script reported
-// failure. Give propagation room, then recheck through npm before giving up.
-const PROPAGATION_TIMEOUT_MS = 300_000;
+// 180s proved too short in practice; on the first publish of the renamed package
+// the version took ~6 minutes to appear after npm accepted the PUT (202), so 300s
+// reported failure for a publish that had actually landed. Give propagation room,
+// then recheck through npm before giving up.
+const PROPAGATION_TIMEOUT_MS = 600_000;
 const POLL_INTERVAL_MS = 5_000;
 
 const argv = process.argv.slice(2);
