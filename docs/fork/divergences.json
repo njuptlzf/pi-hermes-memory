@@ -1,7 +1,7 @@
 {
   "$comment": "Fork-delta registry for njuptlzf/pi-hermes-memory (fork of chandra447/pi-hermes-memory). Read by scripts/upstream-divergence.mjs (`npm run upstream:check`). status=planned means we intend to diverge but have not yet; status=applied means we already do — the check fails if an `applied` entry stops diverging (upstream absorbed it, or the change was lost). baseBlob pins the upstream file at the baseline ref so the check can warn when upstream moves under us.",
-  "upstreamBaseline": "v0.12.0+#326 (untagged 8fc3f1e)",
-  "baselineCommit": "8fc3f1e3d52bee14bc3ca3ac2283cdd2abf65255",
+  "upstreamBaseline": "v0.13.0",
+  "baselineCommit": "dd852f871a8486a334d219b9cbada7b4cd96d775",
   "entries": [
     {
       "path": "src/paths.ts",

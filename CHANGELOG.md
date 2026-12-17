@@ -7,15 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Upstream (not yet released)
+## [0.13.0-scoped.1] - 2026-12-17
 
-- Opt in to user-message projection for named Pi custom types with `userMessageCustomTypes`, including live memory handling and session search (upstream #326, `8fc3f1e`). Absorbed in this merge drill without a fork version bump — no host passes the field yet, so the fork's behavior is unchanged; see `docs/fork/UPSTREAM-326-REVIEW.md`.
-- **SQLite driver moved to `node:sqlite` (upstream #331, `7b013f6`, released as upstream `0.13.0`)**: `better-sqlite3` is gone; `src/store/sqlite/` picks the driver (`node-driver` / `bun-driver`) behind one `openSqliteDatabase()`. Fork impact: none at the boundary — `DatabaseManager`, `AtomicLockCoordinator` and `DatabaseManager.open()` keep their public shapes; the fork's `better-sqlite3` runtime dependency and `@types/better-sqlite3` are removed with it. Requires Node >= 22.19 (upstream `engines`), which also drops the ABI-mismatch recovery path the fork had patched for brew Pi. See `docs/fork/UPSTREAM-0130-REVIEW.md`.
-
-## [0.13.0] - 2026-12-12
+First fork release on the upstream `0.13.0` base (engine absorbed 2026-12-12 in
+PR #93; version line reset per AGENTS.md §Releasing). The divergences baseline
+is re-pinned to `v0.13.0` (`dd852f8`) — merge drill §4 step 6; the fork-delta
+gate reports registered 156 · unregistered 0 · stale 0 · moved-upstream 0.
+Published as `@njuptlzf/pi-hermes-memory` under `next`.
 
 ### Changed
-- **SQLite access goes through `node:sqlite` instead of `better-sqlite3` (upstream #331)**: every store opens its connection via `openSqliteDatabase()` in `src/store/sqlite/index.ts`, which selects the `node:sqlite` or `bun:sqlite` driver at runtime. The native module and its ABI-mismatch recovery path are removed; `engines.node` becomes `>=22.19.0`.
+- **SQLite access goes through `node:sqlite` instead of `better-sqlite3` (upstream #331, `7b013f6`, released as upstream `0.13.0`)**: every store opens its connection via `openSqliteDatabase()` in `src/store/sqlite/index.ts`, which selects the `node:sqlite` or `bun:sqlite` driver at runtime. The native module and its ABI-mismatch recovery path are removed from the package (`better-sqlite3` and `@types/better-sqlite3` are gone); `engines.node` becomes `>=22.19.0`, which also drops the ABI-mismatch recovery path the fork had patched for brew Pi. No boundary shape the scoped layer uses changed — `DatabaseManager`, `AtomicLockCoordinator` and `DatabaseManager.open()` keep their public shapes. See `docs/fork/UPSTREAM-0130-REVIEW.md`.
+- Opt in to user-message projection for named Pi custom types with `userMessageCustomTypes`, including live memory handling and session search (upstream #326, `8fc3f1e`). No host passes the field yet, so the fork's behavior is unchanged; see `docs/fork/UPSTREAM-326-REVIEW.md`.
+
+### Added
+- **The six upstream commands a tenant can serve are registered (PR #96)**: `/memory-pin`, `/memory-insights`, `/memory-skills`, `/memory-interview`, `/learn-memory-tool`, `/memory-preview-context` — same order/args as upstream (`src/index.ts` §9). The old "TUI commands have no consumer" exclusion was a divergence with no constraint: registration is accepted in every mode (`loader.js:191`), `prompt()` dispatches a leading `/` (`agent-session.js:715`), and the handlers speak `ctx.ui`, which the deployed host bridges end to end. Three commands stay out, each with a named constraint (`/memory-switch-project`, `/memory-sync-markdown`, `/memory-consolidate` — the same consolidation action ships as `handle.compact()`). A host `pi` without `registerCommand` is a denial, not a crash — the mechanism a product uses to keep `/` off its surface.
+
+### Fixed
+- **No more phantom command advice for tenant users (PR #97)**: `registerMemoryTool()` wrote "Run /memory-sync-markdown if search results look stale" into three user-facing strings, but the scoped entry deliberately never registers that command (backlog #16), so following the advice yielded "unknown command". The wording is now injectable: `MemoryToolSyncHints` (every field defaults to the upstream text verbatim) with `SCOPED_SYNC_HINTS` in `src/scoped/entry.ts`, `registerLearnMemoryCommand` line overrides (`SCOPED_LEARN_OVERRIDES`), and `MemoryStore.setRepairHint()` for the FTS5-degraded repair tail — none of them name a command the tenant does not register. Pinned by `tests/tools/memory-tool.test.ts` (4 cases), `tests/handlers/learn-memory.test.ts` (3 cases) and `tests/scoped/phantom-hints.test.ts` (5 cases).
 
 ## [0.12.0-scoped.4] - 2026-12-07
 
