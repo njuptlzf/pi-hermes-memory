@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0-scoped.2] - 2026-12-17
+
+Fork release carrying the host-named project axis (backlog #7/#14, design
+`docs/fork/PROJECT-MEMORY-DESIGN.md`, implementation PR #101). Published as
+`@njuptlzf/pi-hermes-memory` under `next`.
+
+### Added
+- **Project memory is now reachable inside a tenant (backlog #7, PR #101)**: a host names one path segment through `ScopedHermesOptions.project` (or `ProviderContext.project` for npm descriptors), and the scoped entry binds a `MemoryStore` at `<tenant root>/projects/<slug>` before mounting anything. `memory_add{target:"project"}`, insights, preview and `promptSection()` share that one binding, so the prompt never advertises a target the tool cannot write. Unbound tenants keep their pre-wiring behavior byte for byte; the `project` segment always stays inside the tenant root, so no cross-tenant axis is created. The slug is validated *before* the tenant core is claimed — a rejected `.`/`..`/absolute path can no longer leave the root occupied with an open SQLite handle.
+- **`/memory-switch-project` is registered (backlog #14, PR #101)**: the upstream list-only handler is ported against the injected `layout.projectsRoot`, with the `process.cwd()` tail replaced by this view's host-bound project name. The switching half is deliberately absent — upstream's `registerSwitchProjectCommand(pi, config?)` (`src/handlers/switch-project.ts:16`) receives no project ref and the handler only lists directories, so adding a rebinding path would invent a capability upstream does not have. Hosts switch by opening another view.
+
+### Changed
+- **The npm provider descriptor can actually carry the project name**: `ProviderContext.project` is forwarded in `provider.open()`, and `capabilities.projectAxis: true` declares the surface. Previously `project` worked only through a direct `openScopedHermesMemory` call; a host importing the package specifier had no way to name a project. Design contract and impact surface: `docs/fork/PROJECT-MEMORY-DESIGN.md` §2/§4.
+- No upstream file (`src/store/`, `src/tools/`, `src/handlers/`) was changed. The three new fork-owned files are registered in `docs/fork/divergences.json`; the fork-delta gate reports registered 159 · unregistered 0 · stale 0 · moved-upstream 0. Tests: `tests/scoped/project-memory.test.ts`, an added provider-port case and a hardened docs-sync rule ⑩ (self-checked); `tests/scoped` + `tests/fork` 214/214, tsc clean.
+
 ## [0.13.0-scoped.1] - 2026-12-17
 
 First fork release on the upstream `0.13.0` base (engine absorbed 2026-12-12 in

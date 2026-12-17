@@ -14,16 +14,17 @@ CAP records carry implementation detail (`file:line`, call chain, risks) and
 questions → the CAP record; "which capability is which" → the index. When asked
 "what's next", answer only from this tracker.
 
-Status verified **2026-12-17** on `main` (release PR for `v0.13.0-scoped.1`; fork line
-reset per AGENTS.md §Releasing after the upstream `0.13.0` base).
-Current fork tag: `v0.13.0-scoped.1` (upstream base **0.13.0**, engine absorbed 2026-12-12
+Status verified **2026-12-17** on `main` at `ae6b5f5` (release PR for `v0.13.0-scoped.2`;
+fork line continues on the upstream `0.13.0` base).
+Current fork tag: `v0.13.0-scoped.2` (upstream base **0.13.0**, engine absorbed 2026-12-12
 in PR #93 — the SQLite driver swap (#331) changes no public shape the
 scoped layer uses; see `docs/fork/UPSTREAM-0130-REVIEW.md`; divergences baseline
 re-pinned to `v0.13.0`). Tenant pool (#23) shipped in `.2` (PR #64,
 calibration #65), procedural skills (#1/#2/#11, PR #73) in `.3`; the switch-honoring
 fix (skillsEnabled/quickCheckOnOpen, PR #77) and flush-family knobs (#25, PR #79) ship
 in `.4`; the six serverable-command port (#96) and the phantom-command-hint fix (#97)
-ship in `0.13.0-scoped.1`. P0–P2 are complete
+ship in `0.13.0-scoped.1`; the host-named project axis (#7/#14, PR #101) ships in
+`0.13.0-scoped.2`. P0–P2 are complete
 (P2 merged in PR #3, `f4407f7`);
 all 5 adopted candidate rows are also complete.
 The 22 candidate rows were assessed in order on 2026-11-22; rows #24/#25 joined the
