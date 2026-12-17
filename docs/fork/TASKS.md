@@ -14,14 +14,16 @@ CAP records carry implementation detail (`file:line`, call chain, risks) and
 questions → the CAP record; "which capability is which" → the index. When asked
 "what's next", answer only from this tracker.
 
-Status verified **2026-12-07** on `main` at `d13d546` (fork line graduated from `spike/f0-scoped-entry`).
-Current fork tag: `v0.12.0-scoped.4` (upstream base **0.12.0**, merged PR #61; version
-line reset per AGENTS.md §Releasing). Upstream **0.13.0** engine absorbed 2026-12-12
-without a fork version bump — the SQLite driver swap (#331) changes no public shape the
-scoped layer uses; see `docs/fork/UPSTREAM-0130-REVIEW.md`. Tenant pool (#23) shipped in `.2` (PR #64,
+Status verified **2026-12-17** on `main` (release PR for `v0.13.0-scoped.1`; fork line
+reset per AGENTS.md §Releasing after the upstream `0.13.0` base).
+Current fork tag: `v0.13.0-scoped.1` (upstream base **0.13.0**, engine absorbed 2026-12-12
+in PR #93 — the SQLite driver swap (#331) changes no public shape the
+scoped layer uses; see `docs/fork/UPSTREAM-0130-REVIEW.md`; divergences baseline
+re-pinned to `v0.13.0`). Tenant pool (#23) shipped in `.2` (PR #64,
 calibration #65), procedural skills (#1/#2/#11, PR #73) in `.3`; the switch-honoring
 fix (skillsEnabled/quickCheckOnOpen, PR #77) and flush-family knobs (#25, PR #79) ship
-in `.4`. P0–P2 are complete
+in `.4`; the six serverable-command port (#96) and the phantom-command-hint fix (#97)
+ship in `0.13.0-scoped.1`. P0–P2 are complete
 (P2 merged in PR #3, `f4407f7`);
 all 5 adopted candidate rows are also complete.
 The 22 candidate rows were assessed in order on 2026-11-22; rows #24/#25 joined the
@@ -58,7 +60,7 @@ release checklist (`docs/PUBLISHING.md`), not as separate archaeology.
 | **#4 residual A — bounded retention prune** | PR #36, `b7d5dc5` | `src/scoped/session-retention.ts` calls pure `pruneOldSessions` in `withCorruptionRecovery`, kicked off before backfill; default `sessionRetentionDays=0` = no-op. No cursor writes — backfill's own equality skip keeps pruned-but-listed sessions absent. Same design record, tests cases 4-6 |
 | **#4 A host reachability — `policy.dataRetentionDays`** | done — released in `0.11.0-scoped.9` (`v0.11.0-scoped.9`, squash `a43fd37`) | Fork reads host `ctx.policy.dataRetentionDays` (policy-first, fallback `tuning.retentionDays`) and folds into `config.sessionRetentionDays` (Chain A); declares `capabilities.dataRetention: true`. Tests: session-maintenance 7/8 + provider.test descriptor. Host side landed: agent-chat `MemoryPolicy` protocol + manifest + warning (PR #22, `b1e7bcd`; baseline docs PR #18–#21). Release note: PR #42's fixture hardcoded the "recent" session date and time-bombed the next day in CI — fixed in PR #44 (`257c641`, fixture derives freshness from now); case 9 (PR #46, `703e417`) pins the retrieval face — the pruned session's verbatim text no longer matches `searchSessions`, proving "no longer retrievable" on the surface `session_search` reads. Post-release queue CLOSED: agent-chat dep-bump `0.11.0-scoped.6→.9` + conformance pin `=== true` (their PR #23, `cd1c607`), fake-product fixture declares `policy: {dataRetentionDays: 365}` + `memory-policy-wiring.test.ts` end-to-end wiring check (their PR #24). Layering settled there: the host verifies declaration→ctx crossing only — never provider internals (§0 counterfactual; behavior lives in cases 4-9 above). |
 | **Procedural skills (candidates #1/#2/#11)** | PR #73, `48aa25a` — released in `0.12.0-scoped.3` | Core-level `SkillStore` consumes the formerly dead `layout.skillsDir`; upstream `registerSkillTool` reused directly (its tool file has no `AGENT_ROOT`); the forced edit is lazy `resolveAgentRoot()` in `src/store/skill-store.ts` (divergence applied); `hasSkills:true` only when mounted; `listSkills()` handle = rpc equivalent of the inert `/memory-skills`. Design `docs/fork/SKILLS-WIRING-DESIGN.md`, tests `tests/scoped/skills.test.ts` (4 cases). Host dep-bump deliberately deferred (host-side step 7, separate repo). |
-| **Switch-honoring fix: `skillsEnabled` + `quickCheckOnOpen`** | pending release (post-`0.12.0-scoped.3`) | The #73 slice killed the dead `hasSkills` declaration but left `config.skillsEnabled` itself unread — the scoped mount registered `skill_manage` unconditionally and hardcoded `hasSkills: true` (upstream gates three sites: `index.ts:308/344`, `prompt-context.ts:19`, `prompt-context.ts:19`). `config.quickCheckOnOpen` likewise never reached the core's `DatabaseManager` (upstream forwards at `index.ts:133`; the scoped core constructed it and never set it, so hosts could not skip the post-open integrity scan). Fix: one `skillsEnabled` variable in `entry.ts` gates both the mount and the flag (same shape as `sessionSearchEnabled`, prompt/mount can never diverge); `tenant-core.ts` forwards `setQuickCheckOnOpen(config.quickCheckOnOpen !== false)` before the first `getDb`. Tests: `skills.test.ts` cases 5–6 (case 5 fails pre-fix; default path stays on; `listSkills()` stays functional — parity with upstream, which builds the store unconditionally and gates only registration). |
+| **Switch-honoring fix: `skillsEnabled` + `quickCheckOnOpen`** | PR #77 — released in `0.12.0-scoped.4` | The #73 slice killed the dead `hasSkills` declaration but left `config.skillsEnabled` itself unread — the scoped mount registered `skill_manage` unconditionally and hardcoded `hasSkills: true` (upstream gates three sites: `index.ts:308/344`, `prompt-context.ts:19`, `prompt-context.ts:19`). `config.quickCheckOnOpen` likewise never reached the core's `DatabaseManager` (upstream forwards at `index.ts:133`; the scoped core constructed it and never set it, so hosts could not skip the post-open integrity scan). Fix: one `skillsEnabled` variable in `entry.ts` gates both the mount and the flag (same shape as `sessionSearchEnabled`, prompt/mount can never diverge); `tenant-core.ts` forwards `setQuickCheckOnOpen(config.quickCheckOnOpen !== false)` before the first `getDb`. Tests: `skills.test.ts` cases 5–6 (case 5 fails pre-fix; default path stays on; `listSkills()` stays functional — parity with upstream, which builds the store unconditionally and gates only registration). |
 
 Official npm state (verified 2026-12-07 against registry.npmjs.org):
 `latest = 0.12.0-scoped.4`, `next = 0.12.0-scoped.4`.
