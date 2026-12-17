@@ -408,6 +408,47 @@ test("规则⑨：已发布/已实现行的描述列不得残留未标注历史�
 // the capability is expressible in the tenant model, so the row has to carry the
 // wiring site. Without this rule 可接 is a label with no obligation attached —
 // the same failure mode as the 不做 that hid #2's expressible half.
+//
+// 2026-12-17: the split obligation used to be gated on the *Status* cell only, so
+// #14 — split by nature, verdict 延后, marker in the capability cell — was skipped
+// entirely and its "both sides named" check never ran (that row was correct by
+// hand; nothing would have caught it otherwise). A split claim is now recognised
+// wherever it is declared: the Status cell, the capability cell, or the bold
+// `**split**` marker anywhere in the row. Prose that merely says "split" — #7's
+// "ask to split one tenant's memory by project" — is not a claim.
+const SPLIT_MARKER = /\*\*split\*\*/i;
+
+function declaresSplit(cells: string[], line: string): boolean {
+  return SPLIT_MARKER.test(line) || /\bsplit\b/i.test(cells[2] ?? "") || /\bsplit\b/i.test(cells[3] ?? "");
+}
+
+/**
+ * Rule ⑩'s obligation, as one auditable unit so the self-check below exercises
+ * the real predicate instead of a copy of it. `audited` false = the row makes no
+ * claim this rule governs.
+ */
+function auditSplitRow(line: string): { audited: boolean; offences: string[] } {
+  const cells = line.split("|").map((c) => c.trim());
+  if (cells.length < 7) return { audited: false, offences: [] };
+  const id = Number(cells[1]);
+  if (!Number.isFinite(id)) return { audited: false, offences: [] };
+  const status = cells[2] ?? "";
+  const split = declaresSplit(cells, line);
+  if (!/可接/.test(status) && !split) return { audited: false, offences: [] };
+  const desc = (cells[5] ?? "") + " " + (cells[6] ?? "");
+  const offences: string[] = [];
+  // A wiring site is a concrete pointer — a `file.ts:NNN` locator or an explicit
+  // symbol to call. Prose like "it is possible" does not count.
+  const hasSite = /`[^`]+\.ts:\d+`|`pi\.on\(|`entry\.ts`|`[a-zA-Z]+\.ts`/.test(desc);
+  if (!hasSite) offences.push(`#${id} 标了「${status || "split"}」但描述里没有接线点`);
+  // A split row must name both sides, otherwise the reader cannot tell which half
+  // is which (the exact ambiguity that let #2 sit as 不做 for a release).
+  if (split && !(/不做/.test(desc) && /现状|可接|applicable/.test(desc))) {
+    offences.push(`#${id} 标了 split 但没有逐子面写清两边的结论`);
+  }
+  return { audited: true, offences };
+}
+
 test("规则⑩：可接行的描述列必须给出接线点，split 行必须逐子面列出结论", () => {
   const text = read("docs/fork/TASKS.md");
   const start = text.indexOf("## Backlog");
@@ -415,33 +456,40 @@ test("规则⑩：可接行的描述列必须给出接线点，split 行必须�
   assert.ok(start >= 0 && end > start, "TASKS.md 缺 Backlog 节锚点——规则⑩空转即失效");
 
   const offenders: string[] = [];
-  let wirable = 0;
+  let audited = 0;
   for (const line of text.slice(start, end).split(/\r?\n/)) {
-    const cells = line.split("|").map((c) => c.trim());
-    if (cells.length < 7) continue;
-    const id = Number(cells[1]);
-    if (!Number.isFinite(id)) continue;
-    const status = cells[2]!;
-    if (!/可接|split/.test(status)) continue;
-    wirable++;
-    const desc = (cells[5] ?? "") + " " + (cells[6] ?? "");
-    // A wiring site is a concrete pointer — a `file.ts:NNN` locator or an
-    // explicit symbol to call. Prose like "it is possible" does not count.
-    const hasSite = /`[^`]+\.ts:\d+`|`pi\.on\(|`entry\.ts`|`[a-zA-Z]+\.ts`/.test(desc);
-    if (!hasSite) offenders.push(`#${id} 标了「${status}」但描述里没有接线点`);
-    // A split row must name both sides, otherwise the reader cannot tell which
-    // half is which (the exact ambiguity that let #2 sit as 不做 for a release).
-    if (/split/i.test(status)) {
-      const hasBothSides = /不做/.test(desc) && /现状|可接|applicable/.test(desc);
-      if (!hasBothSides) offenders.push(`#${id} 标了 split 但没有逐子面写清两边的结论`);
-    }
+    const { audited: hit, offences } = auditSplitRow(line);
+    if (!hit) continue;
+    audited++;
+    offenders.push(...offences);
   }
-  assert.ok(wirable >= 1, `可接/split 行解析异常（${wirable} 行）——守卫不可用`);
+  // #2 (可接) and #14 (延后 + **split**) both exercise this rule today, so the
+  // floor is 2; it is a proof-the-parse-works count, not a target.
+  assert.ok(audited >= 2, `可接/split 行解析异常（${audited} 行）——守卫不可用`);
   assert.deepEqual(
     offenders,
     [],
     `可接行缺少可判定信息：${offenders.join("; ")}——写明接线点（file:line）或逐子面结论`,
   );
+});
+
+test("守卫自检：规则⑩ 抓得到标了 split 的延后行，也放过普通延后行", () => {
+  // The 2026-12-17 gap: a 延后 row whose split marker sits in the capability
+  // cell used to skip both obligations. This row shape must now be caught.
+  const undeclared = "| 99 | 延后 | `/memory-x` (**split**) | list | 现状: 未接 | blocked-by #1 — 只有一边 |";
+  const bad = auditSplitRow(undeclared);
+  assert.ok(bad.audited, "标了 **split** 的 延后 行必须进入规则⑩ 的检查范围");
+  assert.ok(bad.offences.length >= 1, "缺接线点/缺逐子面结论的 split 行必须被报出来");
+
+  const declared =
+    "| 98 | 延后 | `/memory-y` (**split**) | list | 现状: 未接，缺 writer | **split, blocked-by #1** — A 面 现状: 可接 `entry.ts:536`；B 面 不做 |";
+  const good = auditSplitRow(declared);
+  assert.ok(good.audited && good.offences.length === 0, "写全两面的 split 行必须放过");
+
+  // Prose-only "split" (#7's real wording) is not a claim and must not gate.
+  const plain =
+    "| 97 | 延后 | Project memory layer | cwd binding | 现状: not wired | **idle** — 真用户要求时 split 一个租户的记忆 |";
+  assert.equal(auditSplitRow(plain).audited, false, "正文里出现 split 一词不构成 split 声明");
 });
 
 // --- rule ⑪: the registration-surface inventory must not drift from source or TASKS ---

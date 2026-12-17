@@ -23,7 +23,7 @@ is not mistaken for drift.
 
 ## 3. Fork state today
 
-- `capabilities.historyReindex: true` (`provider.ts:148`, `:153`).
+- `capabilities.historyReindex: true` (`provider.ts:159`, `:177`).
 - `provider.ts` maps `handle.reindexSessions()` to `MaintenanceResult`, including
   the `deferred` flag when the per-tenant gate is busy.
 

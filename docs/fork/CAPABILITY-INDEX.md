@@ -49,7 +49,7 @@ upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
 | `/memory-insights` | [CAP-07](capability/CAP-07-memory-insights-command.md) | → TASKS #10 (已实现) | applicable | — |
 | `/memory-skills` + `skill_manage` + `handle.listSkills()` | [CAP-08](capability/CAP-08-memory-skills-command.md) | → TASKS #11 (已发布) | applicable-with-constraint | `config.skillsEnabled` |
 | `/memory-interview` | [CAP-09](capability/CAP-09-memory-interview-command.md) | → TASKS #13 (已实现) | applicable | — |
-| `/memory-switch-project` | [CAP-10](capability/CAP-10-switch-project-command.md) | → TASKS #14 (延后) | applicable once a project slug is injected | blocked-by #7 |
+| `/memory-switch-project` | [CAP-10](capability/CAP-10-switch-project-command.md) | → TASKS #14 (已实现) | listing applicable-with-constraint (forced lines only) · switching not-applicable (no upstream surface) | `ScopedHermesOptions.project` (host-injected slug) |
 | `/learn-memory-tool` | [CAP-11](capability/CAP-11-learn-memory-command.md) | → TASKS #15 (已实现) | applicable | — |
 | `/memory-sync-markdown` | [CAP-12](capability/CAP-12-sync-markdown-command.md) | → TASKS #16 | not-applicable | — |
 | `/memory-preview-context` | [CAP-13](capability/CAP-13-preview-context-command.md) | → TASKS #17 (已实现) | applicable | — |
@@ -90,7 +90,7 @@ upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
 | tuning passthrough | [CAP-33](capability/CAP-33-tuning-passthrough.md) | → TASKS #21/#22 | applicable | `ctx.tuning` |
 | standing instructions injection | [CAP-34](capability/CAP-34-standing-instructions.md) | → TASKS #8 | applicable | `standingInstructionsEnabled` |
 | cross-scope user profile | [CAP-35](capability/CAP-35-shared-profile.md) | — (wired) | applicable | `ctx.sharedRoot` |
-| project memory axis | [CAP-36](capability/CAP-36-project-axis.md) | **→ TASKS #7** (不做) | not-applicable | — |
+| project memory axis | [CAP-36](capability/CAP-36-project-axis.md) | **→ TASKS #7** (已实现) | applicable-with-constraint | `ScopedHermesOptions.project` |
 | prompt modes / `legacy-inject` | [CAP-37](capability/CAP-37-prompt-modes.md) | **→ TASKS #19** (不做) | not-applicable | — |
 | tenant pool (shared core, views) | [CAP-38](capability/CAP-38-tenant-pool.md) | → TASKS #23 | applicable | always on |
 | `session.compact()` port | [CAP-39](capability/CAP-39-compaction-port.md) | → TASKS #12 | applicable | `ctx.complete` |
@@ -112,8 +112,6 @@ written. Do not restate them here. Current not-wired capabilities and their rows
 | `session_files` metadata | #4 | 延后 |
 | ephemeral review-session prune | #4 | 不做 |
 | custom message types as user input | #26 | 延后 |
-| project memory axis | #7 | 不做 |
-| `/memory-switch-project` | #14 | 延后 |
 | `/memory-sync-markdown` | #16 | 不做 |
 | prompt modes / `legacy-inject` | #19 | 不做 |
 | startup migration / repair | #20 | 不做 |

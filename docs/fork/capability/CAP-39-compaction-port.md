@@ -23,8 +23,8 @@ users.
 
 ## 3. Fork state today
 
-- `provider.ts:150+` maps `handle.compact()` to `MaintenanceResult`.
-- `capabilities.memoryCompaction: true` (`provider.ts:139`, `:153`).
+- `provider.ts:216+` maps `handle.compact()` to `MaintenanceResult`.
+- `capabilities.memoryCompaction: true` (`provider.ts:151`, `:176`).
 - Naming note: the handle method is `compact()`, the capability is
   `memoryCompaction`, the host result type is `MaintenanceResult` — different
   layers by design, documented at the forward site.

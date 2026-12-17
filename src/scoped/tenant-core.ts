@@ -141,8 +141,9 @@ function createTenantCore(options: ScopedHermesOptions, roots: ScopedRoots): Ten
 
   // Procedural skills: every option is host-computed (layout.skillsDir), so the
   // upstream store's lazy resolveAgentRoot() fallback is never reached — the
-  // scoped boundary never reads process.env / os.homedir(). No project axis:
-  // projectSkillsDir/projectName stay null (#7 stays 不做).
+  // scoped boundary never reads process.env / os.homedir(). Skills stay
+  // tenant-level: `projectSkillsDir`/`projectName` need a project *filesystem
+  // path*, and backlog #7 binds a slug, not a path (PROJECT-MEMORY-DESIGN §5 D4).
   const skillStore = new SkillStore({
     globalSkillsDir: layout.skillsDir,
     piGlobalSkillsDir: layout.skillsDir,

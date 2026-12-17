@@ -30,7 +30,7 @@ the fork only prunes its own mirror.
   (`session-retention.ts`) → `withCorruptionRecovery(() => pruneOldSessions(...))`.
 - Kicked off before backfill in `entry.ts:316-317`, only when
   `config.sessionRetentionDays > 0`; default 0 = no task at all.
-- `capabilities.dataRetention: true` (`provider.ts:153`).
+- `capabilities.dataRetention: true` (`provider.ts:143`, `:175`).
 - Eligibility: `session_files.mtime_ms < cutoff` OR
   (`session_files.path IS NULL AND sessions.started_at < cutoff`). The fork never
   writes `session_files`, so the second branch is the live path.

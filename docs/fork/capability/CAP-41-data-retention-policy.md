@@ -5,7 +5,7 @@
 | **Verdict** | TASKS #4 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable (policy-shaped) |
 | **Upstream surface** | none (upstream has no governance policy) |
-| **Fork state today** | `provider.ts:73` `ctx.policy`; folded `tenant-core.ts:97` |
+| **Fork state today** | `provider.ts:85` `ctx.policy`; folded `tenant-core.ts:97` |
 | **Enablement** | `ctx.policy.dataRetentionDays` |
 | **Design record** | `docs/fork/P6-SESSION-MAINTENANCE-DESIGN.md`, `WIRING-CONTRACT.md` |
 
@@ -24,10 +24,10 @@ Redis-vector provider too, unlike `size`/`mtime`/mirror-repair. So it is a
 
 ## 3. Fork state today
 
-- `ctx.policy?: { dataRetentionDays?: number }` (`provider.ts:73`), structurally
+- `ctx.policy?: { dataRetentionDays?: number }` (`provider.ts:85`), structurally
   mirrored from the host's `MemoryPolicy` (no SDK import).
 - Folded at `tenant-core.ts:97` with **precedence policy > tuning**.
-- `capabilities.dataRetention: true` (`provider.ts:153`).
+- `capabilities.dataRetention: true` (`provider.ts:143`, `:175`).
 - Enforcement is CAP-28 (`pruneOldSessions` via `started_at`).
 
 ## 4. What is missing

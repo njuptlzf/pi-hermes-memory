@@ -42,10 +42,10 @@
 
 | # | 上游调用点 | 工具 | scoped 对应 | 状态 |
 |---|---|---|---|---|
-| B1 | `index.ts:341` | `registerMemoryTool` | `entry.ts:431` | **已接** |
-| B2 | `index.ts:422` | `registerMemorySearchTool` | `entry.ts:432` | **已接** |
-| B3 | `index.ts:344` | `registerSkillTool`（`skillsEnabled` 门控） | `entry.ts:438` 同门控 | **已接**（`0.12.0-scoped.3` = #1） |
-| B4 | `index.ts:420` | `registerSessionSearchTool`（两变体） | `mountScopedSessionSearch`（`session-search.ts:85`） | **已接**（#3） |
+| B1 | `index.ts:341` | `registerMemoryTool` | `entry.ts:645`（project ref 由 #7 注入） | **已接** |
+| B2 | `index.ts:422` | `registerMemorySearchTool` | `entry.ts:654` | **已接** |
+| B3 | `index.ts:344` | `registerSkillTool`（`skillsEnabled` 门控） | `entry.ts:660` 同门控 | **已接**（`0.12.0-scoped.3` = #1） |
+| B4 | `index.ts:420` | `registerSessionSearchTool`（两变体） | `entry.ts:713`（`mountScopedSessionSearch`，`session-search.ts:85`） | **已接**（#3） |
 | B5 | `index.ts:82-90` | `registerProjectSkillDiscoveryHandler`（`resources_discover` 的安装器） | 无 | **可接** = A1 的实现体 |
 
 ### C. 命令注册（`register*Command`，UI 输出通路）
@@ -56,7 +56,7 @@
 | C2 | `index.ts:399` | `/memory-insights` | `entry.ts` §9 | **已接**（TASKS #10） | `registerInsightsCommand`（`insights.ts:64`），store + dbManager |
 | C3 | `index.ts:400` | `/memory-skills` | `entry.ts` §9 | **已接**（TASKS #11） | 命令 + 工具 `skill_manage` + handle `listSkills()` |
 | C4 | `index.ts:401` | `/memory-interview` | `entry.ts` §9 | **已接**（TASKS #13） | `registerInterviewCommand`（`interview.ts:13`） |
-| C5 | `index.ts:402` | `/memory-switch-project` | 无 | **延后**（TASKS #14；blocked-by #7） | 依赖 #7：租户布局已有 `projectsRoot`，缺 project slug 注入 |
+| C5 | `index.ts:402` | `/memory-switch-project` | `src/scoped/switch-project-command.ts:37`，挂在 `entry.ts:697` | **已接**（TASKS #14） | 端口上游只读清单：注入 `layout.projectsRoot` 替代 `resolveProjectsRoot`（`paths.ts:59-62`），notice 尾巴由 `process.cwd()` 换成视图绑定（`switch-project.ts:70`）；数据面来自 #7 |
 | C6 | `index.ts:403` | `/learn-memory-tool` | `entry.ts` §9 | **已接**（TASKS #15） | `registerLearnMemoryCommand`（`learn-memory.ts:25`），静态文本 + 可选 `lineOverrides`（`entry.ts:141` 传租户替换） |
 | C7 | `index.ts:404` | `/memory-sync-markdown` | 无 | **不做**（TASKS #16；not-applicable） | 扫 `AGENT_ROOT` 遗留布局（`sync-markdown-memories.ts:52-72`） |
 | C8 | `index.ts:405` | `/memory-preview-context` | `entry.ts` §9 | **已接**（TASKS #17） | `registerPreviewContextCommand`（`preview-context.ts:25`） |

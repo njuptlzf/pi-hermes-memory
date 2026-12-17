@@ -23,7 +23,10 @@ export interface ScopedPolicyOptions {
   readonly hasSessionSearch?: boolean;
   /** `skill_manage` is mounted. */
   readonly hasSkills?: boolean;
-  /** A project-scoped store exists. Not in a tenant: the tenant root IS the scope. */
+  /**
+   * A project-scoped store exists for this view (`ScopedHermesOptions.project`),
+   * i.e. the host named one project bucket inside this tenant. Absent by default.
+   */
   readonly hasProjectStore?: boolean;
   /** A profile shared across this user's scopes exists. */
   readonly hasSharedProfile?: boolean;
