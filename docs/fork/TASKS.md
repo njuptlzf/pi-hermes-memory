@@ -64,10 +64,11 @@ release checklist (`docs/PUBLISHING.md`), not as separate archaeology.
 | **Switch-honoring fix: `skillsEnabled` + `quickCheckOnOpen`** | PR #77 — released in `0.12.0-scoped.4` | The #73 slice killed the dead `hasSkills` declaration but left `config.skillsEnabled` itself unread — the scoped mount registered `skill_manage` unconditionally and hardcoded `hasSkills: true` (upstream gates three sites: `index.ts:308/344`, `prompt-context.ts:19`, `prompt-context.ts:19`). `config.quickCheckOnOpen` likewise never reached the core's `DatabaseManager` (upstream forwards at `index.ts:133`; the scoped core constructed it and never set it, so hosts could not skip the post-open integrity scan). Fix: one `skillsEnabled` variable in `entry.ts` gates both the mount and the flag (same shape as `sessionSearchEnabled`, prompt/mount can never diverge); `tenant-core.ts` forwards `setQuickCheckOnOpen(config.quickCheckOnOpen !== false)` before the first `getDb`. Tests: `skills.test.ts` cases 5–6 (case 5 fails pre-fix; default path stays on; `listSkills()` stays functional — parity with upstream, which builds the store unconditionally and gates only registration). |
 
 Official npm state (verified 2026-12-17 against registry.npmjs.org):
-`latest = 0.12.0-scoped.4`, `next = 0.13.0-scoped.2`.
+`latest = 0.13.0-scoped.2`, `next = 0.13.0-scoped.2`.
 `next` was advanced by `publish-scoped.mjs` (default tag) for the
-`0.13.0-scoped.2` release; `latest` deliberately stays on the last promoted
-build. Published prereleases may
+`0.13.0-scoped.2` release; `latest` was promoted to the same build by hand
+(`npm dist-tag add`) on 2026-12-17, so a plain install now resolves to this
+fork line. Published prereleases may
 be moved with `npm dist-tag add` even though `publish-scoped.mjs` refuses to
 *publish* a prerelease directly under `latest`. Future releases keep using
 `--tag next`, then promote `latest` explicitly if that build is to become the
