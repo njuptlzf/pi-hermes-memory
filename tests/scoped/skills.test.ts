@@ -148,4 +148,37 @@ describe("#1/#2/#11 — tenant-scoped procedural skills", () => {
       DatabaseManager.prototype.setQuickCheckOnOpen = original;
     }
   });
+
+  it("7 — mount registers resources_discover announcing only the tenant skills root", async () => {
+    // Backlog #2 discovery half (upstream index.ts:82-90): Pi fires this hook
+    // on every session start/reload (agent-session.js:1667) regardless of host
+    // code. Upstream's resolver reads host-removed axes (projectsMemoryDir +
+    // global skills dir); scoped contributes exactly one root, layout.skillsDir.
+    const { createFakePi } = await import("./tools.js");
+    const handle = openTenant(tempRoot("discovery"));
+    const fake = createFakePi();
+    handle.mount(fake.pi);
+
+    const handlers = fake.handlers.get("resources_discover") as Array<
+      (event: unknown, ctx: unknown) => Promise<{ skillPaths: string[] }>
+    > | undefined;
+    assert.ok(handlers?.length, "default tenant registers one resources_discover handler");
+    const result = await handlers![0]!({ type: "resources_discover", cwd: "/host/cwd" }, {});
+    assert.deepEqual(result, { skillPaths: [handle.layout.skillsDir] }, "discovery announces the tenant root and nothing global");
+  });
+
+  it("8 — skillsEnabled:false skips discovery registration entirely", async () => {
+    // Not registering keeps the runtime's hasHandlers short-circuit
+    // (agent-session.js:1670); returning an empty list would be equivalent but
+    // would wake Pi's resource loader for no reason (CAP-43 §5).
+    const { createFakePi } = await import("./tools.js");
+    const handle = openScopedHermesMemory({
+      storageRoot: tempRoot("discovery-off"),
+      config: { skillsEnabled: false },
+    });
+    handles.push(handle);
+    const fake = createFakePi();
+    handle.mount(fake.pi);
+    assert.ok(!fake.handlers.has("resources_discover"), "no discovery handler when the switch is off");
+  });
 });

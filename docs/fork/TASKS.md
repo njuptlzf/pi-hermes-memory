@@ -14,9 +14,9 @@ CAP records carry implementation detail (`file:line`, call chain, risks) and
 questions → the CAP record; "which capability is which" → the index. When asked
 "what's next", answer only from this tracker.
 
-Status verified **2026-12-17** on `main` at `ae6b5f5` (release PR for `v0.13.0-scoped.2`;
-fork line continues on the upstream `0.13.0` base).
-Current fork tag: `v0.13.0-scoped.2` (upstream base **0.13.0**, engine absorbed 2026-12-12
+Status verified **2026-12-18** for `v0.13.0-scoped.3`
+(fork line continues on the upstream `0.13.0` base).
+Current fork tag: `v0.13.0-scoped.3` (upstream base **0.13.0**, engine absorbed 2026-12-12
 in PR #93 — the SQLite driver swap (#331) changes no public shape the
 scoped layer uses; see `docs/fork/UPSTREAM-0130-REVIEW.md`; divergences baseline
 re-pinned to `v0.13.0`). Tenant pool (#23) shipped in `.2` (PR #64,
@@ -24,7 +24,8 @@ calibration #65), procedural skills (#1/#2/#11, PR #73) in `.3`; the switch-hono
 fix (skillsEnabled/quickCheckOnOpen, PR #77) and flush-family knobs (#25, PR #79) ship
 in `.4`; the six serverable-command port (#96) and the phantom-command-hint fix (#97)
 ship in `0.13.0-scoped.1`; the host-named project axis (#7/#14, PR #101) ships in
-`0.13.0-scoped.2`. P0–P2 are complete
+`0.13.0-scoped.2`; the #2 skill-discovery migration-verdict correction ships in
+`0.13.0-scoped.3`. P0–P2 are complete
 (P2 merged in PR #3, `f4407f7`);
 all 5 adopted candidate rows are also complete.
 The 22 candidate rows were assessed in order on 2026-11-22; rows #24/#25 joined the
@@ -43,7 +44,7 @@ release checklist (`docs/PUBLISHING.md`), not as separate archaeology.
 | --- | --- | --- |
 | Tenant-safe scoped entry (per-scope store, no env/globals) | `7c23d00` | |
 | Cross-scope user profile + capability-aware policy | `0e18097` | |
-| Publishable package + host-neutral provider descriptor | `ee3d8dd` | `@njuptlzf/pi-hermes-memory`, `hermes-scoped` |
+| Publishable package + host-neutral provider descriptor | `ee3d8dd` | `@njuptlzf/pi-hermes-memory.scoped`, `hermes-scoped` |
 | Publish under scoped name + credential guard | `32f3258`, `ce48f29` | `prepublishOnly` rejects credential-shaped files |
 | Release smoke fix | `a505420` | tag `v0.11.0-scoped.1` |
 | **`memory_search` wiring (per-scope FTS5 mirror)** | `cfa6254` | see below |
@@ -63,19 +64,19 @@ release checklist (`docs/PUBLISHING.md`), not as separate archaeology.
 | **Procedural skills (candidates #1/#2/#11)** | PR #73, `48aa25a` — released in `0.12.0-scoped.3` | Core-level `SkillStore` consumes the formerly dead `layout.skillsDir`; upstream `registerSkillTool` reused directly (its tool file has no `AGENT_ROOT`); the forced edit is lazy `resolveAgentRoot()` in `src/store/skill-store.ts` (divergence applied); `hasSkills:true` only when mounted; `listSkills()` handle = rpc equivalent of the inert `/memory-skills`. Design `docs/fork/SKILLS-WIRING-DESIGN.md`, tests `tests/scoped/skills.test.ts` (4 cases). Host dep-bump deliberately deferred (host-side step 7, separate repo). |
 | **Switch-honoring fix: `skillsEnabled` + `quickCheckOnOpen`** | PR #77 — released in `0.12.0-scoped.4` | The #73 slice killed the dead `hasSkills` declaration but left `config.skillsEnabled` itself unread — the scoped mount registered `skill_manage` unconditionally and hardcoded `hasSkills: true` (upstream gates three sites: `index.ts:308/344`, `prompt-context.ts:19`, `prompt-context.ts:19`). `config.quickCheckOnOpen` likewise never reached the core's `DatabaseManager` (upstream forwards at `index.ts:133`; the scoped core constructed it and never set it, so hosts could not skip the post-open integrity scan). Fix: one `skillsEnabled` variable in `entry.ts` gates both the mount and the flag (same shape as `sessionSearchEnabled`, prompt/mount can never diverge); `tenant-core.ts` forwards `setQuickCheckOnOpen(config.quickCheckOnOpen !== false)` before the first `getDb`. Tests: `skills.test.ts` cases 5–6 (case 5 fails pre-fix; default path stays on; `listSkills()` stays functional — parity with upstream, which builds the store unconditionally and gates only registration). |
 
-Official npm state (verified 2026-12-17 against registry.npmjs.org):
-`latest = 0.13.0-scoped.2`, `next = 0.13.0-scoped.2`.
+Official npm state (verified 2026-12-18 against registry.npmjs.org):
+`latest = 0.13.0-scoped.2`, `next = 0.13.0-scoped.3`.
 `next` was advanced by `publish-scoped.mjs` (default tag) for the
-`0.13.0-scoped.2` release; `latest` was promoted to the same build by hand
-(`npm dist-tag add`) on 2026-12-17, so a plain install now resolves to this
-fork line. Published prereleases may
+`0.13.0-scoped.3` release; `latest` still points at `0.13.0-scoped.2`,
+which was promoted by hand (`npm dist-tag add`) on 2026-12-17, so a plain
+install still resolves to that fork build. Published prereleases may
 be moved with `npm dist-tag add` even though `publish-scoped.mjs` refuses to
 *publish* a prerelease directly under `latest`. Future releases keep using
 `--tag next`, then promote `latest` explicitly if that build is to become the
 default install.
 
 **The package is fork-owned — "stable" can only mean a fork build.** Every
-published version of `@njuptlzf/pi-hermes-memory` is on the `*-scoped.N` line,
+published version of `@njuptlzf/pi-hermes-memory.scoped` is on the `*-scoped.N` line,
 starting at `0.11.0-scoped.1` (`ee3d8dd`, the fork's publishable-package commit).
 The upstream source repository (`chandra447/pi-hermes-memory`) publishes a
 *different package name*; nothing from upstream ever lands on this package's
@@ -175,8 +176,8 @@ it is deliberate rather than lost work — see `docs/fork/WIRING-RATIONALE.md`.
 
 | # | Status | Candidate | Upstream surface | Scoped today / known constraint | Analyse before doing |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 已发布 | Procedural skills (`skill_manage`) | `SkillStore`, `registerSkillTool`, CRUD, structured `SKILL.md` rendering | 接线前(2026-11-21): not mounted; `hasSkills:false`; `skillsEnabled` has no effect. 现状: `registerSkillTool` mounted when `skillsEnabled`, skills under `layout.skillsDir` (`entry.ts:436`) | per-tenant skill roots; whether procedures belong in a scope |
-| 2 | 可接 | Skill discovery / migration (**split**) | `resources_discover` (`index.ts:82-90`), `ensureDiscoveredRoots` (`index.ts:304`) | 现状: neither half wired. **discovery**: Pi fires the hook at `agent-session.js:1670` regardless of host code, so a scoped handler returning `{ skillPaths: [layout.skillsDir] }` is expressible — but upstream's `resolveProjectSkillDiscovery` cannot be reused (reads `projectsMemoryDir` + global skills dir, both host-removed). Needs ~10 lines in `entry.ts` beside `:436`. **migration**: forced 不做 — no `AGENT_ROOT` legacy path exists under host-computed tenant roots (same as #20) | discovery: additive, no host field needed. migration: forced. Wire discovery when a host renders available skills from Pi's loaded resource set rather than from `skill_manage`; until then the skills are still reachable, only unannounced. Split rationale: `CAP-43` §8 |
+| 1 | 已发布 | Procedural skills (`skill_manage`) | `SkillStore`, `registerSkillTool`, CRUD, structured `SKILL.md` rendering | 接线前(2026-11-21): not mounted; `hasSkills:false`; `skillsEnabled` has no effect. 现状: `registerSkillTool` mounted when `skillsEnabled`, skills under `layout.skillsDir` (`entry.ts:660`) | per-tenant skill roots; whether procedures belong in a scope |
+| 2 | 已实现 | Skill discovery / migration (**split**) | `resources_discover` (`index.ts:82-90`), `migrateLegacySkills` (`index.ts:303`), `ensureDiscoveredRoots` (`index.ts:304`, mkdir-only; 定义 `skill-store.ts:204-209`) | 接线前(2026-12-18): neither half wired. 现状: **discovery** registered at `entry.ts:675` — `pi.on("resources_discover")` returns `{ skillPaths: [layout.skillsDir] }`, gated by `skillsEnabled`, beside `registerSkillTool` (`:660`); upstream's `resolveProjectSkillDiscovery` is NOT reused (reads host-removed `projectsMemoryDir` + global skills dir). **migration**: 不做 — redundant (F3): all six `SkillStoreOptions` injected at `tenant-core.ts:147-154` (F2 passes), write path self-creates dirs (`skill-store.ts:440-441`, `:925-927`), read path returns `[]` when absent (`:831`), and scoped `create` writes `<slug>/SKILL.md` (`:440-454`) with root-level `.md` already scanned (`:805`, `:856`) — no legacy data to move. Tests `tests/scoped/skills.test.ts` cases 7–8 | **split, both faces settled** — discovery 已接 (additive, no host field needed): Pi fires the hook at `agent-session.js:1667` regardless of host code; skipping registration when `skillsEnabled:false` keeps the `hasHandlers` short-circuit (`agent-session.js:1670`). migration 不做 — redundant (F3). Split rationale: `CAP-43` §8. Host-side note (NOT a gate — AGENTS.md: "host doesn't call it yet is a to-do, not a blocker"): agent-chat's Pi session `noTools:"builtin"` has no `read` (`session.ts:1107`), so Pi does not render `<available_skills>` (`system-prompt.js:34,112`); that is the host's rendering slice, not a fork blocker |
 | 3 | 已实现 | `session_search` tool | legacy SQLite FTS5 variant and `anchors` variant | current-session + host-port backfill DONE (scoped.6 + SESSION-BACKFILL); `hasSessionSearch:true` when history port/mount present | post-sync review 2026-11-29 (v0.12.0/#307): hyphenated-bareword raw queries (`alpha OR policy-only`) no longer die `no such column` — shared `normalizeFts5Query` benefits `session_search` AND `memory_search`; follow-up test CLOSED 2026-11-30 (PR #67, `3288776`): both retrieval faces pinned in `tests/scoped/search.test.ts` + `session-search.test.ts` §7 case 12 |
 | 4 | 延后 / 不做 | Session index pipeline | backfill, live index, shutdown indexing, prune/retention, ephemeral cleanup, recovery maintenance, `session_files` metadata | backfill+live index+prune/retention+recovery sidecar wired (scoped.6–.9, SESSION-BACKFILL/P6 residual D `b7d5dc5`). `session_files` (disk-scan entry's size/mtime cache, `session-indexer.ts:330-353`) stays unwired — answered by backfill `updatedAt` cursor + equality skip (forced: no tenant sessions dir — SESSION-BACKFILL §3); retention holds via upstream's own `session_files.path IS NULL → started_at` fallback (P6 §54-56). **`pruneEphemeralReviewSessions` verdict flipped 2026-11-30 to 不做 — wiring it is a data-loss defect, not a noop**: its query uses `NOT EXISTS(session_files)` (true for EVERY tenant row) AND `content LIKE '<file name="%pi-hermes-prompt-%prompt.md">%'`; host-supplied user text reaches `m.content` verbatim (`session-parser.ts:48-71`), so a user pasting that wrapper at message start gets their whole conversation deleted. Seam test `tests/scoped/session-maintenance.test.ts` case 10 pins the deletion on a real tenant DB — wiring it into `ready` would delete legitimate sessions | **not-applicable** — both tails are premised on upstream-only signals: `session_files` metadata and mtime-only retention assume the extension owns the session directory, and the ephemeral prune predicate matches user text (it deletes legitimate sessions — `session-maintenance.test.ts` case 10). Re-open only if a sync drops the NULL prune fallback or makes retention mtime-only |
 | 5 | 已实现 | Correction detection | `setupCorrectionDetector` two-pass pattern filter, immediate save | 接线前(2026-11-21): not wired; corrections only reach memory via periodic review. 现状: `src/scoped/correction.ts:65`, gated by `config.correctionDetection` | can reuse `runMemoryOps` + injected `complete`; needs trigger and routing |
@@ -185,7 +186,7 @@ it is deliberate rather than lost work — see `docs/fork/WIRING-RATIONALE.md`.
 | 8 | 已实现 | Standing instructions store + prompt block | `STANDING.md`, `<standing-instructions>` injected in every mode | 接线前(2026-11-21): no store, no prompt block. 现状: `layout.standingFile` rendered last in `promptSection()`, user-level beside `USER.md` | user-authored directives in a tenant: who owns and pins them |
 | 9 | 已实现 | `/memory-pin` | command to pin/list/remove standing instructions | 现状: 命令已注册（`entry.ts` §9 → `registerStandingPinCommand`，upstream `standing-pin.ts:52`），写读同一 `layout.standingFile`；读面仍由 `promptSection()` 渲染 STANDING 块 | **用户写面已接** — 原样注册 upstream 命令，参数写租户 `standingFile`。**模型写面仍 `forbidden`** — `memory` 工具无 `standing` target（`memory-tool.ts:276`），fork 不得新增该通道（§Porting：adapter 不增能力） |
 | 10 | 已实现 | `/memory-insights` | command showing stored memory inventory | 现状: 命令已注册（`registerInsightsCommand`，`insights.ts:64`），输出库存 + usage 信号；`memory_search` 仍上限 20 行（`memory-search-tool.ts`） | **已接（命令形式）** — 用户能看"存了什么"。**模型侧仍无枚举出口**：`memory_search` 上限 20 行、usage 统计无读取出口。那是另一条面，等真实诉求再按 §A 判，不得顺手并进本行 |
-| 11 | 已发布 | `/memory-skills` | command listing procedural skills | 现状: 命令已注册（`registerSkillsCommand`，`skills-command.ts:1261`）+ 工具 `skill_manage`（`entry.ts:440`，`config.skillsEnabled` 门控）+ handle `listSkills()`（`entry.ts:544`） | **已接** — 三形态并存：命令（列目录）、工具（agent 自装载/写入）、handle（宿主/测试）。命令不依赖宿主先有命令面：注册后用户敲才触发，不敲即普通文本 |
+| 11 | 已发布 | `/memory-skills` | command listing procedural skills | 现状: 命令已注册（`registerSkillsCommand`，`skills-command.ts:1261`）+ 工具 `skill_manage`（`entry.ts:660`，`config.skillsEnabled` 门控）+ handle `listSkills()`（`entry.ts:809`） | **已接** — 三形态并存：命令（列目录）、工具（agent 自装载/写入）、handle（宿主/测试）。命令不依赖宿主先有命令面：注册后用户敲才触发，不敲即普通文本 |
 | 12 | 已发布 | `/memory-consolidate` | manual consolidation trigger (upstream `registerConsolidateCommand`, one pass per store target) | 现状: 命令形式不注册（其 handler 走 `runDirectMemoryCompletion(ctx.model/…Registry)`，是绕过注入 `complete` 的第二条 LLM 路径）；能力经 `handle.compact()` 发布，与后台整理共用同一 injected `complete` 和互斥门 | The command form has no consumer; the capability ships as a host call surface (`handle.compact()`, cf. #18). Design: `MEMORY-COMPACT-DESIGN.md` |
 | 13 | 已实现 | `/memory-interview` | onboarding interview pre-filling the profile | 现状: 命令已注册（`registerInterviewCommand`，`interview.ts:13`），读写本租户 `USER.md` | **已接** — 纯 `store` + `ctx.ui.select`，无 env/子进程/模型；问答式 onboarding 走宿主桥接的对话即可 |
 | 14 | 已实现 | `/memory-switch-project` (**split**) | list project memories only — upstream **never switches** (see the analyse cell) | 接线前(2026-12-17): not registered — the listing half was expressible over `ProjectStoreRef` (`project-context.ts:3`), the switching half does not exist upstream. 现状: registered from the scoped port (`src/scoped/switch-project-command.ts:37`, mounted at `entry.ts:697`) with `layout.projectsRoot` injected; the `process.cwd()` tail is replaced by the view's binding; the data面 comes from #7 | **split, both faces settled** — **List**: 已接 (TASKS #14); the two forced lines are `resolveProjectsRoot` (`paths.ts:59-62` → `layout.projectsRoot`) and the `process.cwd()` echo (`switch-project.ts:70` → binding). **Switch**: 不做 — it does not exist upstream: `registerSwitchProjectCommand(pi, config?)` receives no project ref (`switch-project.ts:16`) and the 75-line handler only lists dirs, counts entries and notifies, so a real switch would **add** a capability upstream lacks (AGENTS.md rule 2). The actual project write path is `memory_add{target:"project"}` (`memory-tool.ts:366-372,481`), which rides #7 |
@@ -297,8 +298,8 @@ To re-enable, in order:
    TOTP (`TotpDeprecated:true`); only a physical/passkey factor is accepted.
    npm requires 2FA at account level before it will let us edit package
    settings ("Please configure 2FA to edit this package").
-2. On npmjs.com → `@njuptlzf/pi-hermes-memory` → Settings → Trusted publishing,
-   add a GitHub Actions publisher: user `njuptlzf`, repo `pi-hermes-memory`,
+2. On npmjs.com → `@njuptlzf/pi-hermes-memory.scoped` → Settings → Trusted publishing,
+   add a GitHub Actions publisher: user `njuptlzf`, repo `pi-hermes-memory.scoped`,
    workflow `publish.yml`, environment `publish`, and **check "Allow npm
    publish"** (new configs default to stage-only). The `repository.url` drift
    that caused the earlier E404 is already fixed in `package.json`.
@@ -351,7 +352,7 @@ install. These make the default-timeout full suite deterministic.
 - `release.yml` **always checks out `main`**, whose `package.json` used to be
   `0.11.0` (the pre-fork version, before the fork introduced scoped packaging).
   Running it would publish the wrong package. Do not use it for the fork line.
-- **All versions on npm are fork builds.** `@njuptlzf/pi-hermes-memory` is the
+- **All versions on npm are fork builds.** `@njuptlzf/pi-hermes-memory.scoped` is the
   fork's own package (created at `ee3d8dd`); upstream's source repo publishes
   under a different name. The `*-scoped.N` suffix is this fork's release line,
   not a signal that a non-fork "stable" exists. Promoting a build to `latest`

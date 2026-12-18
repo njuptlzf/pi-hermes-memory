@@ -6,7 +6,7 @@
 > 的功能有什么意义、fork 有没有权改边界、不接缺什么、接了补什么"。
 > 状态只在 `TASKS.md`；本文档只记 fork 侧的原则与能力语义，不记进度。
 >
-> **范围边界**：本文件是 hermes-memory fork 自身的规范。host 侧（agent-chat）
+> **范围边界**：本文件是 pi-hermes-memory.scoped fork 自身的规范。host 侧（agent-chat）
 > 要补哪些契约字段、如何调用 scoped provider 的接线指南属于 **agent-chat 仓库**，
 > 不在这里描述。本文档只说 fork 需要什么注入、为什么这是接线的一部分。
 
@@ -212,5 +212,5 @@ host 侧的契约形态与调用点由 host 仓库自己的接线文档负责；
 3. **实现前先写设计记录**：按 `UPSTREAM-MAPPING.md` §3.2 四要素（交叉引用、
    真实调用链、完整影响面含所有 caller、默认值风险），缺一不可。
 4. **review 时按 §3.3 清单判**：任何"延后/不做"若没有写出 forced 约束，打回。
-5. **fork 侧接线只给 fork 库提 PR**：base/head 均为 `njuptlzf/pi-hermes-memory`。
+5. **fork 侧接线只给 fork 库提 PR**：base/head 均为 `njuptlzf/pi-hermes-memory.scoped`。
    若改动涉及 host，那是另一个仓库的工作，按该仓库流程办，不在本文档规定。

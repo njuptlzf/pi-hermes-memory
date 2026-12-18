@@ -248,7 +248,7 @@ reads `sessionRetentionDays` already present in `options.config` (§1 fact 6).
 3. A: export cursor accessors, add `session-retention.ts`, add kickoff + tests.
 4. `npm run check`, targeted tests, full suite (`TEST_TIMEOUT=400 npm test`),
    `npm run upstream:check:ci`.
-5. Fork PR (base/head `njuptlzf/pi-hermes-memory`), docs/status update in `TASKS.md`.
+5. Fork PR (base/head `njuptlzf/pi-hermes-memory.scoped`), docs/status update in `TASKS.md`.
 6. agent-chat contract work (if retention is to be host-configurable) is a
    **separate repo/PR**, out of scope here — see `WIRING-CONTRACT.md` §5.
 

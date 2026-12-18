@@ -33,13 +33,15 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const REGISTRY = "https://registry.npmjs.org";
-const PACKAGE = "@njuptlzf/pi-hermes-memory";
-const ENCODED = "@njuptlzf%2fpi-hermes-memory";
+const PACKAGE = "@njuptlzf/pi-hermes-memory.scoped";
+const ENCODED = "@njuptlzf%2fpi-hermes-memory.scoped";
 
 // npm metadata can lag a successful upload by several minutes across its edges.
-// 180s proved too short in practice: the version landed but the script reported
-// failure. Give propagation room, then recheck through npm before giving up.
-const PROPAGATION_TIMEOUT_MS = 300_000;
+// 180s proved too short in practice; on the first publish of the renamed package
+// the version took ~6 minutes to appear after npm accepted the PUT (202), so 300s
+// reported failure for a publish that had actually landed. Give propagation room,
+// then recheck through npm before giving up.
+const PROPAGATION_TIMEOUT_MS = 600_000;
 const POLL_INTERVAL_MS = 5_000;
 
 const argv = process.argv.slice(2);
@@ -110,6 +112,10 @@ async function registryMeta() {
   const url = `${REGISTRY}/${ENCODED}?t=${Date.now()}`;
   try {
     const response = await fetch(url, { headers: { accept: "application/json" } });
+    // A 404 means the package does not exist on npm yet (first publish), not a
+    // network failure. Treat it as empty metadata so the preflight and the
+    // post-publish propagation check both work for a brand-new package name.
+    if (response.status === 404) return { versions: {}, "dist-tags": {} };
     if (!response.ok) return null;
     return await response.json();
   } catch {

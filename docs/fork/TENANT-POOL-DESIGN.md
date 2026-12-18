@@ -240,7 +240,7 @@ tests that double-open a root today (multi-tenant :98) are the only inversion**)
 design → `tenant-core.ts` + entry split (T1 fails-then-passes first) →
 `session-search` merge (T5) → erase/dispose drain (T3/T6) → full
 `TEST_TIMEOUT=400 npm test` → `npm run upstream:check:ci` (0 new upstream rows;
-7 fork rows added/extended) → PR (base/head `njuptlzf/pi-hermes-memory`) →
+7 fork rows added/extended) → PR (base/head `njuptlzf/pi-hermes-memory.scoped`) →
 TASKS.md row #23 → **then** the host entry-slice design draft consumes
 "复用活跃句柄" for free; host may additionally queue per-root if it wants strict
 single-writer UX (its choice, zero coupling).

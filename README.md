@@ -6,7 +6,7 @@
 
 **Persistent memory + session search + secret scanning for Pi**
 
-[![omp status](https://omppackages.com/badge/pi-hermes-memory.svg)](https://omppackages.com/packages/pi-hermes-memory)
+[![omp status](https://omppackages.com/badge/pi-hermes-memory.scoped.svg)](https://omppackages.com/packages/pi-hermes-memory.scoped)
 
 ---
 
@@ -23,16 +23,16 @@ Your Pi agent normally forgets everything when you close a session. **This exten
 - ⚡ **Background learning** — reviews every 10 turns, saves what matters
 - 🔄 **Auto-consolidation** — merges entries when full, never loses data
 
-> **This is the scoped fork.** It publishes as `@njuptlzf/pi-hermes-memory` and adds a
-> multi-tenant entry (`pi-hermes-memory/scoped`) plus a host-neutral provider descriptor
-> (`pi-hermes-memory/scoped-provider`). Upstream remains `chandra447/pi-hermes-memory`;
+> **This is the scoped fork.** It publishes as `@njuptlzf/pi-hermes-memory.scoped` and adds a
+> multi-tenant entry (`pi-hermes-memory.scoped/scoped`) plus a host-neutral provider descriptor
+> (`pi-hermes-memory.scoped/scoped-provider`). Upstream remains `chandra447/pi-hermes-memory`;
 > `docs/fork/UPSTREAM-MAPPING.md` is the source of truth for what diverges and why.
 
 ## Quick Start
 
 ```bash
 # Install
-pi install npm:@njuptlzf/pi-hermes-memory
+pi install npm:@njuptlzf/pi-hermes-memory.scoped
 
 # Index your past sessions (one-time)
 /memory-index-sessions
@@ -114,7 +114,7 @@ npm test
 ## Installation
 
 ```bash
-pi install npm:@njuptlzf/pi-hermes-memory
+pi install npm:@njuptlzf/pi-hermes-memory.scoped
 ```
 
 Or install from GitHub:
@@ -126,7 +126,7 @@ pi install git:github.com/chandra447/pi-hermes-memory
 Or test locally without installing:
 
 ```bash
-pi -e /path/to/pi-hermes-memory/src/index.ts
+pi -e /path/to/pi-hermes-memory.scoped/src/index.ts
 ```
 
 ### DeepSeek Harness
@@ -135,7 +135,7 @@ Use persistent memory in [DeepSeek Harness](https://github.com/deepseek-ai/deeps
 through [pi2dsh](https://github.com/weijiafu14/pi2dsh):
 
 ```bash
-dsh plugin --profile web add -w pi2dsh pi-hermes-memory
+dsh plugin --profile web add -w pi2dsh pi-hermes-memory.scoped
 dsh web
 ```
 

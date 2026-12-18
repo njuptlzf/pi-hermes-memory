@@ -7,7 +7,7 @@
  * also why a host can swap this module out without touching its build.
  *
  * Entry point for a host that registers providers from configuration:
- *   memoryProviders: ["@njuptlzf/pi-hermes-memory/scoped-provider"]
+ *   memoryProviders: ["@njuptlzf/pi-hermes-memory.scoped/scoped-provider"]
  *
  * The load-bearing decision here is `selfInjects: false`: upstream hermes
  * appends its policy section in `before_agent_start`, which silently does
@@ -26,7 +26,7 @@ import {
 } from "./observability.js";
 
 /** Must equal package.json `version`; a test asserts it, so a release cannot drift. */
-export const PROVIDER_VERSION = "0.13.0-scoped.2";
+export const PROVIDER_VERSION = "0.13.0-scoped.3";
 
 export const PROVIDER_ID = "hermes-scoped";
 

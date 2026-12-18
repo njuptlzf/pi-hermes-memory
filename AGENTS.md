@@ -248,7 +248,7 @@ See `docs/PUBLISHING.md` and `docs/fork/TASKS.md` for details and recovery paths
 ## Installation (for users)
 
 ```bash
-pi install npm:@njuptlzf/pi-hermes-memory
+pi install npm:@njuptlzf/pi-hermes-memory.scoped
 ```
 
 ## Gotchas

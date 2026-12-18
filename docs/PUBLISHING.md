@@ -1,6 +1,6 @@
 # Publishing
 
-`@njuptlzf/pi-hermes-memory` ships to npm. [pi.dev/packages](https://pi.dev/packages) indexes it automatically from the `pi-package` keyword — there is no gallery submission step. The same workflow run that publishes to npm also creates the matching GitHub Release.
+`@njuptlzf/pi-hermes-memory.scoped` ships to npm. [pi.dev/packages](https://pi.dev/packages) indexes it automatically from the `pi-package` keyword — there is no gallery submission step. The same workflow run that publishes to npm also creates the matching GitHub Release.
 
 ## Workflows
 
@@ -42,17 +42,17 @@ Trusted publishing is configured on npm, not in this repo. Pick either route —
 
 ```bash
 npm login
-npm trust github @njuptlzf/pi-hermes-memory \
+npm trust github @njuptlzf/pi-hermes-memory.scoped \
   --file publish.yml \
-  --repo njuptlzf/pi-hermes-memory \
+  --repo njuptlzf/pi-hermes-memory.scoped \
   --env publish \
   --allow-publish \
   --allow-stage-publish
 ```
 
-`npm trust list @njuptlzf/pi-hermes-memory` shows the current configuration. The registry allows **one** trust configuration per package — if one already exists, `npm trust revoke --id <id> @njuptlzf/pi-hermes-memory` first, then re-create it.
+`npm trust list @njuptlzf/pi-hermes-memory.scoped` shows the current configuration. The registry allows **one** trust configuration per package — if one already exists, `npm trust revoke --id <id> @njuptlzf/pi-hermes-memory.scoped` first, then re-create it.
 
-**Web UI:** npmjs.com → `@njuptlzf/pi-hermes-memory` → Settings → Trusted publishing → Add trusted publisher → GitHub Actions:
+**Web UI:** npmjs.com → `@njuptlzf/pi-hermes-memory.scoped` → Settings → Trusted publishing → Add trusted publisher → GitHub Actions:
 
 |Field|Value|
 |---|---|
@@ -68,7 +68,7 @@ No repository secret is required. (`secrets.NPM_TOKEN` never existed — its abs
 
 ### Fork note: the scoped name
 
-This fork publishes as `@njuptlzf/pi-hermes-memory`. Two consequences that are not
+This fork publishes as `@njuptlzf/pi-hermes-memory.scoped`. Two consequences that are not
 optional:
 
 - The trusted publisher is configured **per package**, so a config created for
@@ -183,7 +183,7 @@ In order, on the release branch:
    drift / dirty tree / duplicate / credentials; publishes under `next`).
 6. After the tag lands: verify `next` on the official registry, promote `latest` by hand
    if this build becomes the default install, and update the TASKS.md "Official npm
-   state" line with the real `npm view @njuptlzf/pi-hermes-memory dist-tags` output
+   state" line with the real `npm view @njuptlzf/pi-hermes-memory.scoped dist-tags` output
    (`--registry=https://registry.npmjs.org --prefer-online`, never the local mirror).
 7. Sync the host's dependency pin and re-run its conformance (separate repo).
 
@@ -195,14 +195,14 @@ In order, on the release branch:
 |`publish` failed after `verify` passed|Re-dispatch `publish.yml` with the same `ref`; if the version did land, the publish step is skipped and the run still finishes green|
 |Package published, GitHub Release missing|Re-dispatch `publish.yml` with the same `ref` — publishing is skipped and the Release is created from the `CHANGELOG.md` section|
 |Bumped and tagged, but publish failed|The tag exists; re-dispatch `publish.yml` with `ref: v<version>`|
-|`npm error You cannot publish over the previously published versions`|Two publishes ran for one version within the registry's propagation delay (for example a dispatch right after publishing a Release). The first one published; the failed run is harmless — confirm with `npm view @njuptlzf/pi-hermes-memory version`|
+|`npm error You cannot publish over the previously published versions`|Two publishes ran for one version within the registry's propagation delay (for example a dispatch right after publishing a Release). The first one published; the failed run is harmless — confirm with `npm view @njuptlzf/pi-hermes-memory.scoped version`|
 |`403` from npm on publish|The trusted publisher is missing or does not allow `npm publish` — see [One-time setup](#one-time-setup-the-npm-trusted-publisher)|
 
 ## Runners
 
 Everything runs on GitHub-hosted `ubuntu-latest`. Blacksmith is not an option for this repository, for two independent reasons:
 
-1. **Blacksmith is limited to GitHub organizations** — ["not available for personal repositories"](https://docs.blacksmith.sh/introduction/quickstart). `njuptlzf/pi-hermes-memory` is owned by a personal user account, so its jobs cannot be scheduled on Blacksmith at all.
+1. **Blacksmith is limited to GitHub organizations** — ["not available for personal repositories"](https://docs.blacksmith.sh/introduction/quickstart). `njuptlzf/pi-hermes-memory.scoped` is owned by a personal user account, so its jobs cannot be scheduled on Blacksmith at all.
 2. **Even in an org, the publish job must stay on GitHub-hosted runners.** npm's trusted publishing supports GitHub-hosted runners only — self-hosted runners (which is the class Blacksmith registers into) are explicitly unsupported — and provenance asks for a cloud-hosted runner too. That is the whole mechanism that lets this repo publish without an `NPM_TOKEN`.
 
 Cost is not a factor either way: Actions on public repositories is free, including the per-minute platform charge introduced in 2026. Blacksmith is a paid service with a 3,000 min/month free tier, and its wins — ~2× faster CPUs, 4× faster caches — would trim a ~3-minute test job.
@@ -212,10 +212,10 @@ If the repo later moves into a GitHub organization and CI wall-clock becomes a r
 ## Verifying a release
 
 ```bash
-npm view @njuptlzf/pi-hermes-memory version dist-tags
+npm view @njuptlzf/pi-hermes-memory.scoped version dist-tags
 npm audit signatures           # verifies registry + provenance attestations
 gh release view v0.9.11
-pi install npm:@njuptlzf/pi-hermes-memory
+pi install npm:@njuptlzf/pi-hermes-memory.scoped
 ```
 
 ## Known gap

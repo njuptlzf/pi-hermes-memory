@@ -120,9 +120,12 @@ basis. The recurring pattern:
   shared dimension, so the premise is absent); the standing write surface is
   **policy-shaped** (P5 assigns it to the host); onboarding and tool guides are
   **no-consumer** (the host owns those product surfaces); preview-context is
-  **covered** (`promptSection()` already returns the injected text); repair and
-  migration are **forced** (they scan `AGENT_ROOT` legacy layouts that tenant
-  roots do not have, and the FTS5 mirror is reconciled on every open). TUI
+   **covered** (`promptSection()` already returns the injected text); repair is
+   **forced** (the FTS5 mirror is reconciled on every open). Skill startup
+   migration is **redundant** (F3 — every dir is injected at
+   `tenant-core.ts:147-154`, the write path self-creates its dirs, and scoped
+   `create` already writes `<slug>/SKILL.md`, so no legacy data exists to move).
+   TUI
   command *forms* in general are not a reason at all: dispatch works in every
   mode, and whether a command has a consumer is judged per row.
 - **Adopted** (#5 correction detection, #6 tool-call review nudge, #8 standing
