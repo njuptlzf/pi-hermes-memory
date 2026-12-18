@@ -97,7 +97,7 @@ upstream base `0.12.0` (`upstream/main` has one untagged commit after the base:
 | `session.reindexHistory()` port | [CAP-40](capability/CAP-40-history-reindex-port.md) | → TASKS #18 | applicable | `ctx.history` |
 | data retention policy | [CAP-41](capability/CAP-41-data-retention-policy.md) | → TASKS #4 | applicable | `ctx.policy` |
 | observability metrics | [CAP-42](capability/CAP-42-observability.md) | — (wired) | applicable | `ctx.onMetric`, `ctx.traceId` |
-| skill discovery / migration (**split**) | [CAP-43](capability/CAP-43-skill-discovery.md) | **→ TASKS #2** (可接: discovery / 不做: migration) | discovery applicable-with-constraint · migration not-applicable | discovery: `pi.on("resources_discover")` → `{ skillPaths: [layout.skillsDir] }` gated by `skillsEnabled` |
+| skill discovery / migration (**split**) | [CAP-43](capability/CAP-43-skill-discovery.md) | **→ TASKS #2** (已实现: discovery / 不做: migration) | discovery applicable-with-constraint · migration redundant (F3) | discovery: `pi.on("resources_discover")` → `{ skillPaths: [layout.skillsDir] }` gated by `skillsEnabled` |
 | startup migration / repair | [CAP-44](capability/CAP-44-startup-migration.md) | **→ TASKS #20** (不做) | not-applicable | — |
 | host-designated custom message types as user input | [CAP-45](capability/CAP-45-custom-message-types.md) | **→ TASKS #26** (延后) | applicable-with-constraint | needs a host to pass `userMessageCustomTypes` |
 

@@ -469,7 +469,7 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
   // (the agent-chat host never passes tuning).
   const sessionSearchEnabled = tuning?.sessionSearch !== false;
   // Procedural skills (backlog #1/#2, SKILLS-WIRING-DESIGN.md): upstream gates
-  // the tool + prompt on config.skillsEnabled (src/index.ts:345,
+  // the tool + prompt on config.skillsEnabled (src/index.ts:344,
   // prompt-context.ts:19). One value here feeds both the mount and the
   // hasSkills declaration below, so prompt and mount can never diverge (same
   // shape as sessionSearchEnabled). Default on; only an explicit `false` off.
@@ -655,9 +655,28 @@ function openWithRoots(options: ScopedHermesOptions, roots: ScopedRoots): Scoped
       // Procedural skills (backlog #1/#2): upstream's registerSkillTool is
       // import-safe since the store's AGENT_ROOT became lazy; all dirs are
       // injected from layout, so no host-global skill path is touched.
-      // Gated by config.skillsEnabled exactly as upstream gates index.ts:345;
+      // Gated by config.skillsEnabled exactly as upstream gates index.ts:344;
       // the same value drives hasSkills in promptSection() above.
       if (skillsEnabled) registerSkillTool(observedPi, skillStore);
+
+      // Skill discovery (backlog #2 discovery half): Pi's runtime fires
+      // `resources_discover` on every session start/reload
+      // (agent-session.js:1667) regardless of host code, so this handler
+      // reaches a scoped tenant exactly the way it reaches upstream. Announce
+      // this tenant's own skills root to Pi's resource loader.
+      //
+      // Upstream's resolveProjectSkillDiscovery (index.ts:65-80) is NOT reused:
+      // it reads projectsMemoryDir + the global skills dir (both host-removed
+      // axes), and sets project context (#7 stays 不做). The tenant has exactly
+      // one root, layout.skillsDir. The migration half (migrateLegacySkills at
+      // index.ts:303 + ensureDiscoveredRoots at :304) stays 不做 — redundant (F3):
+      // all dirs are injected (tenant-core.ts:147-154), the write path self-creates
+      // its dirs, and scoped create already writes <slug>/SKILL.md. Skip
+      // registration entirely when disabled so the runtime's hasHandlers
+      // short-circuit (agent-session.js:1670) still applies.
+      if (skillsEnabled) {
+        pi.on("resources_discover", async () => ({ skillPaths: [layout.skillsDir] }));
+      }
 
       // A host declines the command surface by withholding the method: an
       // ExtensionAPI that omits `registerCommand` (a wrapper that strips it,

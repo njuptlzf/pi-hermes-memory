@@ -30,7 +30,7 @@
 
 | # | 上游调用点 | 事件 | 作用 | scoped 对应 | 状态 |
 |---|---|---|---|---|---|
-| A1 | `index.ts:87` | `resources_discover` | 向 Pi 运行时公布技能根（`{skillPaths}`） | 无 | **可接**（TASKS #2 discovery 半边） |
+| A1 | `index.ts:87` | `resources_discover` | 向 Pi 运行时公布技能根（`{skillPaths}`） | `entry.ts:675` **`pi.on("resources_discover")`**（`skillsEnabled` 门控） | **已接**（TASKS #2 discovery 半边） |
 | A2 | `index.ts:296` | `session_start` | 启动引导：读盘、刷新项目上下文、技能迁移/建目录 | `entry.ts:394` **只有 `await ready`** | 已接（但只做了"就绪"） |
 | A2a | `index.ts:303`（A2 内部） | — | `migrateLegacySkills()` 迁移旧格式技能 | 无 | 不接（TASKS #2 的 migration 半边；该行整体为可接）·空转：源=目标 |
 | A2b | `index.ts:304`（A2 内部） | — | `ensureDiscoveredRoots()` 建技能目录 | 无 | **不做**（TASKS #20；仅 `mkdir`，写入路径自建） |
@@ -46,7 +46,7 @@
 | B2 | `index.ts:422` | `registerMemorySearchTool` | `entry.ts:654` | **已接** |
 | B3 | `index.ts:344` | `registerSkillTool`（`skillsEnabled` 门控） | `entry.ts:660` 同门控 | **已接**（`0.12.0-scoped.3` = #1） |
 | B4 | `index.ts:420` | `registerSessionSearchTool`（两变体） | `entry.ts:713`（`mountScopedSessionSearch`，`session-search.ts:85`） | **已接**（#3） |
-| B5 | `index.ts:82-90` | `registerProjectSkillDiscoveryHandler`（`resources_discover` 的安装器） | 无 | **可接** = A1 的实现体 |
+| B5 | `index.ts:82-90` | `registerProjectSkillDiscoveryHandler`（`resources_discover` 的安装器） | `entry.ts:675`（scoped 内联安装，不复用上游安装器） | **已接** = A1 的实现体 |
 
 ### C. 命令注册（`register*Command`，UI 输出通路）
 

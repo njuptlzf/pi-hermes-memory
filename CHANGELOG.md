@@ -5,7 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.13.0-scoped.3] - 2026-12-18
+
+### Added
+- **Skill discovery reaches Pi's resource loader (backlog #2 discovery half)**: `mount()` now registers `resources_discover`, returning `{ skillPaths: [layout.skillsDir] }` behind the `skillsEnabled` gate. Only the tenant's own skills root is announced — upstream's `resolveProjectSkillDiscovery` (host-removed `projectsMemoryDir` + global skills dir) is deliberately not reused. The migration half stays 不做 as **redundant (F3)**, not forced: all six `SkillStoreOptions` are injected at `tenant-core.ts:147-154` (F2 passes), the write path self-creates its dirs (`skill-store.ts:440-441`, `:925-927`), the read path returns `[]` when absent (`:831`), and scoped create already writes `<slug>/SKILL.md` (`:440-454`) with root-level `.md` scanned (`:805`, `:856`) — there is no legacy data to move. No upstream file changed; design/contract in `docs/fork/capability/CAP-43-skill-discovery.md`, tracker in `docs/fork/TASKS.md`.
 
 ## [0.13.0-scoped.2] - 2026-12-17
 

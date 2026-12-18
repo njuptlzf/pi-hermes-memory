@@ -73,9 +73,11 @@ blocker). Conformance assertions stay in the host repo once a product opts in.
    both are available from the scoped pi event; but upstream's handler resolves
    project roots from `projectsMemoryDir` (a shared axis the host removed).
    **Additive scoped behavior**: discovery over the tenant's own skills root
-   only; no project dimension (#7 stays 不做). `ensureDiscoveredRoots`
-   (`src/index.ts:304`) is startup migration; tenant roots are host-computed,
-   so it is a no-op here (#20 不做).
+   only; no project dimension (#7 stays 不做). The startup file-management half
+   (`migrateLegacySkills` at `src/index.ts:303`, `ensureDiscoveredRoots` at
+   `:304`) is **redundant (F3)**, not forced: every dir is injected
+   (`tenant-core.ts:147-154`), the write path self-creates its dirs, and scoped
+   `create` already writes `<slug>/SKILL.md`, so no legacy data exists to move.
 5. **Command inertness.** `/memory-skills` (`skills-command.ts`, backlog #11)
    uses `registerCommand`, a no-op under rpc. Consistent with #9/#10/#13-#17:
    the listing is exposed as a **handle method + tool**, not a command.
@@ -90,10 +92,12 @@ host: openScopedHermesMemory({ layout: { skillsDir: <absolute tenant path> } })
         piGlobalSkillsDir: layout.skillsDir,        // no host-global writes
         projectSkillsDir: null, projectName: null,  // no project axis
         legacySkillsDir: layout.skillsDir,          // no legacy migration
-        migrationSentinelPath: path.join(layout.skillsDir, ".migrated"),
+        migrationSentinelPath: path.join(layout.skillsDir, ".scoped-skills-migrated"),
       });
       const hasSkills = Boolean(layout.skillsDir);
-  → mount(pi): registerSkillTool(pi, skillStore)  // upstream, now import-safe
+   → mount(pi): registerSkillTool(pi, skillStore)  // upstream, now import-safe
+   → mount(pi): pi.on("resources_discover", …) { skillPaths: [layout.skillsDir] }
+                                               // #2 discovery half, gated by skillsEnabled
   → policy.ts buildScopedMemoryPolicy({..., hasSkills}) // skills block rendered
   → handle.listSkills(): Promise<SkillIndex>           // #11 rpc equivalent
   → provider descriptor: capabilities.skills?          // NO — see §7

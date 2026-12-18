@@ -5,7 +5,7 @@
 | **Verdict** | TASKS #1 — pointer only; the fact lives in `TASKS.md`. |
 | **Multi-tenant** | applicable-with-constraint (one forced edit: lazy `resolveAgentRoot()`) |
 | **Upstream surface** | `src/tools/skill-tool.ts:92` (`registerSkillTool`), store `src/store/skill-store.ts` |
-| **Fork state today** | gated by `config.skillsEnabled` at `entry.ts:436` |
+| **Fork state today** | gated by `config.skillsEnabled` at `entry.ts:660` |
 | **Enablement** | `config.skillsEnabled` (upstream field) + `layout.skillsDir` (host-computed) |
 | **Design record** | `docs/fork/SKILLS-WIRING-DESIGN.md` |
 
@@ -30,11 +30,11 @@ boundary, keep the engine.
 
 ## 3. Fork state today
 
-- `entry.ts:436` — `if (skillsEnabled) registerSkillTool(observedPi, skillStore)`.
-- `skillsEnabled` is computed once from `config.skillsEnabled` (`entry.ts:276`)
-  and feeds **both** the mount and `hasSkills` (`entry.ts:361`), so the prompt
+- `entry.ts:660` — `if (skillsEnabled) registerSkillTool(observedPi, skillStore)`.
+- `skillsEnabled` is computed once from `config.skillsEnabled` (`entry.ts:476`)
+  and feeds **both** the mount and `hasSkills` (`entry.ts:558`), so the prompt
   cannot advertise a tool that is not mounted.
-- `handle.listSkills()` (`entry.ts:232`) is the rpc-equivalent of the inert
+- `handle.listSkills()` (`entry.ts:809`) is the rpc-equivalent of the inert
   `/memory-skills` command.
 - Divergence: `src/store/skill-store.ts` flipped planned → applied in
   `divergences.json`.
@@ -47,7 +47,7 @@ surface for `listSkills()` are the host repo's slice, not this fork's.
 ## 5. How to turn it on
 
 `config.skillsEnabled` (Chain A — upstream field, default `true`), read at
-`entry.ts:276`. `layout.skillsDir` is computed by the host and never resolved
+`entry.ts:476`. `layout.skillsDir` is computed by the host and never resolved
 from the environment (`roots.ts:131`).
 
 ## 6. What capability it adds
@@ -65,7 +65,7 @@ switch and `listSkills()` parity.
 
 ```
 entry.mount
-  → if (skillsEnabled) registerSkillTool(observedPi, skillStore)   entry.ts:436
+  → if (skillsEnabled) registerSkillTool(observedPi, skillStore)   entry.ts:660
       → upstream tool (unmodified) → SkillStore(layout.skillsDir, ...)
       → constructor calls resolveAgentRoot() lazily (not at import)
 ```
